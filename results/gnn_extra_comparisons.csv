@@ -1,0 +1,28 @@
+comparison,split,metric,value,se
+GNN physical - GNN one-hot,random,R2,0.00047617129804267133,0.0016105968181805517
+GNN physical - GNN one-hot,random,R2_bal,0.005361952925871383,0.0034457803634881747
+GNN physical - GNN one-hot,random,MAE,0.0003808704344351044,0.0029399086368520778
+GNN physical - GNN one-hot,random,MAE_bal,-0.0037055073203051125,0.003228553760105184
+GNN physical - GNN one-hot,grouped,R2,0.042870386427614204,0.030525222240709273
+GNN physical - GNN one-hot,grouped,R2_bal,0.051210999507616095,0.027165397635445947
+GNN physical - GNN one-hot,grouped,MAE,-0.06069841314675184,0.040147437031415496
+GNN physical - GNN one-hot,grouped,MAE_bal,-0.0628867894096222,0.020129771431438414
+GNN physical - GNN one-hot,element,R2,0.9198540849968165,0.2118093221609516
+GNN physical - GNN one-hot,element,R2_bal,0.7130524236629932,0.06814627180440508
+GNN physical - GNN one-hot,element,MAE,-0.44586359830697875,0.12749155245893268
+GNN physical - GNN one-hot,element,MAE_bal,-0.29742754404846117,0.05005271837852463
+RF proxy rf_std,aluminides (external),spearman_sigma_abs_err,0.022302152185330024,0.1572075955914456
+RF proxy model_spread,aluminides (external),spearman_sigma_abs_err,0.17512654837651634,0.17483284104181424
+RF proxy knn_dist,aluminides (external),spearman_sigma_abs_err,-0.13145507716115748,0.16804916889364432
+GNN physical - RF,aluminides (external),MAE,-0.03728936261699292,0.0196204766146529
+GNN physical,aluminides (external),spearman_sigma_abs_err,-0.11783742996459785,0.16237956812553847
+GNN physical epistemic,aluminides (external),spearman_sigma_abs_err,-0.13323776138125762,0.14304796668824857
+GNN physical - RF proxy rf_std,aluminides (external),spearman_sigma_abs_err,-0.1401395821499279,0.17229809350186356
+GNN physical - RF proxy model_spread,aluminides (external),spearman_sigma_abs_err,-0.2929639783411142,0.24782776330634815
+GNN physical - RF proxy knn_dist,aluminides (external),spearman_sigma_abs_err,0.013617647196559626,0.18866983440954574
+GNN onehot - RF,aluminides (external),MAE,0.22706867148126353,0.04478432810267446
+GNN onehot,aluminides (external),spearman_sigma_abs_err,0.38654202336508753,0.18206512125360214
+GNN onehot epistemic,aluminides (external),spearman_sigma_abs_err,0.17506359644579048,0.18772408676931152
+GNN onehot - RF proxy rf_std,aluminides (external),spearman_sigma_abs_err,0.3642398711797575,0.24441145410114107
+GNN onehot - RF proxy model_spread,aluminides (external),spearman_sigma_abs_err,0.2114154749885712,0.1999115812998773
+GNN onehot - RF proxy knn_dist,aluminides (external),spearman_sigma_abs_err,0.517997100526245,0.27575992069625016

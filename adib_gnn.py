@@ -61,6 +61,8 @@ Usage
   python adib_gnn.py                    # both configs, all splits (GPU)
   python adib_gnn.py --smoke            # 2 folds per split, 300 steps: a bug check
   python adib_gnn.py --configs physical
+  python adib_gnn.py --analyse          # no training: extra paired comparisons
+                                        # from the saved results/gnn_*.csv
 Writes results/gnn_*.csv, results/gnn_run.log (via tee) and figures/gnn_*.png.
 """
 
@@ -418,6 +420,74 @@ def bootstrap_table(y, groups, preds, baseline="RandomForest"):
     return pd.DataFrame(out)
 
 
+def extra_comparisons(y, groups, oof, alu_out):
+    """Comparisons not in the main table, from the saved out-of-fold columns.
+
+    1. GNN physical minus GNN one-hot on every split, with the same paired
+       group bootstrap as bootstrap_table (one-hot is the baseline).
+    2. Aluminides: MAE difference GNN - RF and Spearman rho(sigma, |error|) of
+       the GNN sigma (total and epistemic) and of the Phase-1 proxies, with
+       SEs from N_BOOT resamples of whole aluminide chemical systems (seed SEED).
+    Returns a long table: comparison, split, metric, value, se.
+    """
+    rows = []
+    for s in ["random", "grouped", "element"]:
+        cols = {c: f"GNN_{c}_{s}_mu" for c in ("physical", "onehot")}
+        if not all(v in oof for v in cols.values()):
+            continue
+        t = bootstrap_table(y, groups,
+                            {("GNN (physical)", s): oof[cols["physical"]].to_numpy(float),
+                             ("GNN (one-hot)", s): oof[cols["onehot"]].to_numpy(float)},
+                            baseline="GNN (one-hot)")
+        r = t[t.model == "GNN (physical)"].iloc[0]
+        for m in ("R2", "R2_bal", "MAE", "MAE_bal"):
+            rows.append({"comparison": "GNN physical - GNN one-hot", "split": s,
+                         "metric": m, "value": r[f"vs_GNN (one-hot)_{m}"],
+                         "se": r[f"vs_GNN (one-hot)_{m}_se"]})
+
+    cfgs = [c for c in ("physical", "onehot") if f"gnn_{c}_mu" in alu_out]
+    if cfgs:
+        yv = alu_out["dft_Ef"].to_numpy(float)
+        err_rf = alu_out["abs_err_RandomForest"].to_numpy(float)
+        err = {c: np.abs(yv - alu_out[f"gnn_{c}_mu"].to_numpy(float)) for c in cfgs}
+        sig = {c: np.sqrt(alu_out[f"gnn_{c}_var"].to_numpy(float)) for c in cfgs}
+        epi = {c: np.sqrt(alu_out[f"gnn_{c}_epi"].to_numpy(float)) for c in cfgs}
+        proxies = {p: alu_out[p].to_numpy(float)
+                   for p in ("rf_std", "model_spread", "knn_dist")}
+
+        def stats(r):
+            d = {}
+            rho_p = {p: spearmanr(v[r], err_rf[r]).statistic
+                     for p, v in proxies.items()}
+            for p, v in rho_p.items():
+                d[(f"RF proxy {p}", "spearman_sigma_abs_err")] = v
+            for c in cfgs:
+                lab = f"GNN {c}"
+                d[(lab + " - RF", "MAE")] = err[c][r].mean() - err_rf[r].mean()
+                rho = spearmanr(sig[c][r], err[c][r]).statistic
+                d[(lab, "spearman_sigma_abs_err")] = rho
+                d[(lab + " epistemic", "spearman_sigma_abs_err")] = \
+                    spearmanr(epi[c][r], err[c][r]).statistic
+                for p, v in rho_p.items():
+                    d[(f"{lab} - RF proxy {p}", "spearman_sigma_abs_err")] = rho - v
+            return d
+
+        sysl = alu_out["chemsys"].to_numpy()
+        members = [np.flatnonzero(sysl == u) for u in np.unique(sysl)]
+        point = stats(np.arange(len(yv)))
+        rng = np.random.default_rng(SEED)
+        boot = {k: [] for k in point}
+        for _ in range(N_BOOT):
+            r = np.concatenate([members[g] for g in
+                                rng.integers(0, len(members), len(members))])
+            for k, v in stats(r).items():
+                boot[k].append(v)
+        for (comp, m), v in point.items():
+            rows.append({"comparison": comp, "split": "aluminides (external)",
+                         "metric": m, "value": v, "se": np.nanstd(boot[(comp, m)])})
+    return pd.DataFrame(rows)
+
+
 def uncertainty_metrics(y, mu, var):
     ok = np.isfinite(mu) & np.isfinite(var)
     err = np.abs(y[ok] - mu[ok])
@@ -527,7 +597,19 @@ def main():
     ap.add_argument("--smoke", action="store_true",
                     help="2 folds per split, 300 steps, no outputs overwritten")
     ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--analyse", action="store_true",
+                    help="no training: recompute results/gnn_extra_comparisons.csv "
+                         "from the saved gnn_oof_predictions.csv and gnn_aluminides.csv")
     args = ap.parse_args()
+
+    if args.analyse:
+        oof = pd.read_csv(RES / "gnn_oof_predictions.csv")
+        alu_out = pd.read_csv(RES / "gnn_aluminides.csv")
+        extra = extra_comparisons(oof["target"].to_numpy(float),
+                                  oof["group"].to_numpy(), oof, alu_out)
+        extra.to_csv(RES / "gnn_extra_comparisons.csv", index=False)
+        print(extra.round(3).to_string(index=False))
+        return
 
     device = "cuda" if torch.cuda.is_available() and not args.cpu else "cpu"
     tag = "_smoke" if args.smoke else ""
@@ -658,6 +740,12 @@ def main():
         log(table.loc[table[vs[0]].notna(), ["model", "split"] + vs]
             .round(3).to_string(index=False))
     log("\nuncertainty:\n" + unc.round(3).to_string(index=False))
+
+    extra = extra_comparisons(y, groups, oof, alu_out)
+    if len(extra):
+        extra.to_csv(RES / f"gnn_extra_comparisons{tag}.csv", index=False)
+        log("\nextra paired comparisons (physical vs one-hot; aluminides):\n"
+            + extra.round(3).to_string(index=False))
 
     if "physical" in args.configs and "element" in splits:
         a = alu_out.rename(columns={"gnn_physical_mu": "gnn_mu",
