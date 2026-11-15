@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
+# local GPU environment (rebuild with setup_and_run_gnn.ps1)
+.venv_gnn/
+
 # transient files
 *.tmp
 data/entries/*.tmp
@@ -10,3 +13,7 @@ data/entries/*.tmp
 # never commit credentials
 .env
 *.key
+
+# GNN smoke-test outputs (2-fold, 300-step bug check; numbers not meaningful)
+results/gnn_*_smoke.*
+figures/gnn_*_smoke.*

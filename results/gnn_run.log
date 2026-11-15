@@ -1,0 +1,132 @@
+device: cuda (NVIDIA GeForce RTX 3050 Laptop GPU)
+torch 2.11.0+cu128; hyperparameters: {"d": 128, "layers": 3, "heads": 3, "hidden": 128, "batch": 128, "steps": 3000, "warmup_steps": 600, "lr": 0.001, "lr_min": 1e-05, "weight_decay": 0.0001, "beta": 0.5, "logvar_min": -9.0, "logvar_max": 4.0}
+data: 1566 entries, 76 chemical systems, 23 elements, 21 element descriptors; external test: 128 aluminide entries
+[physical] random: 5 folds x 5 members
+      step     0/3000  loss +0.9931  (3 s)
+      step  1500/3000  loss -0.2026  (46 s)
+      step  2999/3000  loss -0.1829  (89 s)
+    chunk 1/1: 25 networks x 3000 steps in 89 s
+[physical] random: R2 0.968, rho(sigma,|err|) 0.42, 89 s
+[physical] grouped: 76 folds x 5 members
+      step     0/3000  loss +0.9981  (1 s)
+      step  1500/3000  loss -0.2015  (148 s)
+      step  2999/3000  loss -0.1871  (295 s)
+    chunk 1/4: 100 networks x 3000 steps in 296 s
+      step     0/3000  loss +1.0216  (1 s)
+      step  1500/3000  loss -0.1995  (204 s)
+      step  2999/3000  loss -0.1855  (351 s)
+    chunk 2/4: 100 networks x 3000 steps in 351 s
+      step     0/3000  loss +0.9936  (2 s)
+      step  1500/3000  loss -0.2019  (149 s)
+      step  2999/3000  loss -0.1851  (297 s)
+    chunk 3/4: 100 networks x 3000 steps in 297 s
+      step     0/3000  loss +0.9972  (1 s)
+      step  1500/3000  loss -0.2025  (119 s)
+      step  2999/3000  loss -0.1847  (236 s)
+    chunk 4/4: 80 networks x 3000 steps in 237 s
+[physical] grouped: R2 0.890, rho(sigma,|err|) 0.19, 1181 s
+[physical] element: 23 folds x 5 members
+      step     0/3000  loss +0.9871  (1 s)
+      step  1500/3000  loss -0.2021  (14910 s)
+      step  2999/3000  loss -0.1847  (15056 s)
+    chunk 1/2: 100 networks x 3000 steps in 15056 s
+      step     0/3000  loss +1.0041  (0 s)
+      step  1500/3000  loss -0.1963  (55 s)
+      step  2999/3000  loss -0.1835  (119 s)
+    chunk 2/2: 15 networks x 3000 steps in 119 s
+[physical] element: R2 0.620, rho(sigma,|err|) 0.57, 15175 s
+[physical] aluminides: 5 members on all 1566 entries
+      step     0/3000  loss +0.9527  (0 s)
+      step  1500/3000  loss -0.1985  (69 s)
+      step  2999/3000  loss -0.1841  (135 s)
+    chunk 1/1: 5 networks x 3000 steps in 135 s
+[physical] aluminides: MAE 0.120 eV/atom (RF 0.158), rho(sigma,|err|) -0.12
+[onehot] random: 5 folds x 5 members
+      step     0/3000  loss +0.9933  (1 s)
+      step  1500/3000  loss -0.1979  (47 s)
+      step  2999/3000  loss -0.1772  (93 s)
+    chunk 1/1: 25 networks x 3000 steps in 93 s
+[onehot] random: R2 0.967, rho(sigma,|err|) 0.42, 93 s
+[onehot] grouped: 76 folds x 5 members
+      step     0/3000  loss +1.0004  (2 s)
+      step  1500/3000  loss -0.1963  (148 s)
+      step  2999/3000  loss -0.1807  (295 s)
+    chunk 1/4: 100 networks x 3000 steps in 295 s
+      step     0/3000  loss +1.0191  (2 s)
+      step  1500/3000  loss -0.1958  (144 s)
+      step  2999/3000  loss -0.1795  (291 s)
+    chunk 2/4: 100 networks x 3000 steps in 291 s
+      step     0/3000  loss +0.9929  (1 s)
+      step  1500/3000  loss -0.1980  (149 s)
+      step  2999/3000  loss -0.1796  (296 s)
+    chunk 3/4: 100 networks x 3000 steps in 297 s
+      step     0/3000  loss +0.9938  (1 s)
+      step  1500/3000  loss -0.1966  (119 s)
+      step  2999/3000  loss -0.1792  (237 s)
+    chunk 4/4: 80 networks x 3000 steps in 238 s
+[onehot] grouped: R2 0.847, rho(sigma,|err|) 0.31, 1121 s
+[onehot] element: 23 folds x 5 members
+      step     0/3000  loss +0.9879  (2 s)
+      step  1500/3000  loss -0.1976  (149 s)
+      step  2999/3000  loss -0.1796  (297 s)
+    chunk 1/2: 100 networks x 3000 steps in 297 s
+      step     0/3000  loss +0.9957  (0 s)
+      step  1500/3000  loss -0.1964  (47 s)
+      step  2999/3000  loss -0.1816  (94 s)
+    chunk 2/2: 15 networks x 3000 steps in 94 s
+[onehot] element: R2 -0.300, rho(sigma,|err|) 0.51, 392 s
+[onehot] aluminides: 5 members on all 1566 entries
+      step     0/3000  loss +0.9603  (0 s)
+      step  1500/3000  loss -0.1970  (47 s)
+      step  2999/3000  loss -0.1791  (94 s)
+    chunk 1/1: 5 networks x 3000 steps in 94 s
+[onehot] aluminides: MAE 0.385 eV/atom (RF 0.158), rho(sigma,|err|) 0.39
+bootstrapping (1000 group resamples, paired with Phase 1)...
+
+         model   split     R2  R2_se  R2_bal  R2_bal_se   MAE  MAE_se
+         Ridge  random  0.940  0.017   0.893      0.034 0.208   0.014
+  RandomForest  random  0.966  0.010   0.943      0.017 0.147   0.008
+       XGBoost  random  0.966  0.010   0.941      0.018 0.144   0.008
+GNN (physical)  random  0.968  0.009   0.944      0.018 0.145   0.008
+ GNN (one-hot)  random  0.967  0.009   0.938      0.019 0.145   0.008
+         Ridge grouped  0.870  0.027   0.825      0.047 0.336   0.025
+  RandomForest grouped  0.931  0.021   0.920      0.021 0.234   0.021
+       XGBoost grouped  0.922  0.014   0.920      0.020 0.247   0.021
+GNN (physical) grouped  0.890  0.025   0.886      0.039 0.301   0.035
+ GNN (one-hot) grouped  0.847  0.021   0.835      0.028 0.361   0.034
+         Ridge element  0.747  0.035   0.706      0.048 0.451   0.051
+  RandomForest element  0.634  0.095   0.741      0.040 0.549   0.068
+       XGBoost element  0.634  0.076   0.748      0.035 0.547   0.067
+GNN (physical) element  0.620  0.051   0.686      0.040 0.573   0.061
+ GNN (one-hot) element -0.300  0.215  -0.027      0.063 1.019   0.150
+
+paired difference vs random forest (same bootstrap draws):
+         model   split  vs_RandomForest_R2  vs_RandomForest_R2_se  vs_RandomForest_R2_bal  vs_RandomForest_R2_bal_se  vs_RandomForest_MAE  vs_RandomForest_MAE_se  vs_RandomForest_MAE_bal  vs_RandomForest_MAE_bal_se
+         Ridge  random              -0.026                  0.009                  -0.050                      0.020                0.062                   0.013                    0.070                       0.012
+       XGBoost  random               0.000                  0.001                  -0.002                      0.002               -0.003                   0.001                   -0.001                       0.002
+GNN (physical)  random               0.002                  0.003                   0.001                      0.003               -0.002                   0.005                   -0.002                       0.004
+ GNN (one-hot)  random               0.002                  0.002                  -0.004                      0.004               -0.002                   0.003                    0.001                       0.004
+         Ridge grouped              -0.061                  0.021                  -0.095                      0.032                0.102                   0.031                    0.093                       0.018
+       XGBoost grouped              -0.009                  0.011                  -0.000                      0.005                0.013                   0.016                   -0.002                       0.006
+GNN (physical) grouped              -0.041                  0.028                  -0.034                      0.030                0.067                   0.042                    0.023                       0.020
+ GNN (one-hot) grouped              -0.084                  0.020                  -0.085                      0.017                0.128                   0.031                    0.086                       0.018
+         Ridge element               0.113                  0.086                  -0.035                      0.042               -0.098                   0.057                    0.039                       0.025
+       XGBoost element              -0.000                  0.030                   0.007                      0.011               -0.002                   0.018                   -0.011                       0.007
+GNN (physical) element              -0.014                  0.082                  -0.054                      0.036                0.024                   0.055                    0.039                       0.021
+ GNN (one-hot) element              -0.934                  0.175                  -0.767                      0.063                0.470                   0.111                    0.336                       0.050
+
+uncertainty:
+                           model                 split  spearman_sigma_abs_err  frac_within_1sigma  frac_within_2sigma  mean_sigma   MAE
+                  GNN (physical)                random                   0.422               0.670               0.889       0.153 0.145
+                  GNN (physical)               grouped                   0.190               0.418               0.678       0.202 0.301
+                  GNN (physical)               element                   0.565               0.554               0.934       0.621 0.573
+                  GNN (physical) aluminides (external)                  -0.118               0.562               0.781       0.120 0.120
+                   GNN (one-hot)                random                   0.424               0.652               0.880       0.147 0.145
+                   GNN (one-hot)               grouped                   0.311               0.449               0.798       0.310 0.361
+                   GNN (one-hot)               element                   0.508               0.338               0.632       0.549 1.019
+                   GNN (one-hot) aluminides (external)                   0.387               0.008               0.172       0.125 0.385
+      RandomForest proxy: rf_std aluminides (external)                   0.022                 NaN                 NaN         NaN 0.158
+RandomForest proxy: model_spread aluminides (external)                   0.175                 NaN                 NaN         NaN 0.158
+    RandomForest proxy: knn_dist aluminides (external)                  -0.131                 NaN                 NaN         NaN 0.158
+figures written to C:\Users\Uday\Documents\adib-substrate-screening\figures
+total time 18285 s
