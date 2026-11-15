@@ -1,0 +1,639 @@
+Phase 2 MLIP pre-screen; parameters {"max_index": 1, "min_slab": 10.0, "min_vac": 15.0, "max_atoms": 200, "fmax_bulk": 0.01, "fmax": 0.05, "steps_slab": 300, "steps_ads": 400, "min_inplane": 8.0, "ads_height": 2.0, "threshold": 0.1, "incorporated": 0.5}
+
+=== MACE-MP-0 (medium) ===
+  reference B (mp-160): -6.5874 eV/atom
+  reference N (mp-25): -8.3116 eV/atom
+  reference Ti (mp-72): -7.8091 eV/atom
+  reference V (mp-146): -9.0968 eV/atom
+  reference Cr (mp-90): -9.3651 eV/atom
+  reference Ta (mp-569794): -11.8142 eV/atom
+  reference Al (mp-134): -3.7276 eV/atom
+    Al (100) t0: 6 atoms Al, gamma_mid 0.829 J/m2, ok (0 steps)
+    Al (110) t0: 8 atoms Al, gamma_mid 0.847 J/m2, ok (5 steps)
+    Al (111) t0: 6 atoms Al, gamma_mid 0.638 J/m2, ok (0 steps)
+      Al ontop0: E_ads +1.508 eV, height +2.04 A
+      Al bridge0: E_ads +1.033 eV, height +1.99 A
+      Al hollow0: E_ads +1.033 eV, height +2.06 A
+      Al hollow1: E_ads +1.035 eV, height +2.05 A
+  Al: selected (111) t0, gamma 0.638 J/m2, E_ads_min +1.033 eV [bridge0], 8 s
+    W (100) t0: 8 atoms W, gamma_mid 3.364 J/m2, ok (10 steps)
+    W (110) t0: 6 atoms W, gamma_mid 3.303 J/m2, ok (11 steps)
+    W (111) t0: 12 atoms W, gamma_mid 3.498 J/m2, ok (13 steps)
+      W ontop0: E_ads -0.769 eV, height +2.25 A
+      W bridge0: E_ads -1.365 eV, height +2.26 A
+      W bridge1: E_ads -1.657 eV, height +2.19 A
+      W bridge2: E_ads -1.385 eV, height +2.21 A
+      W hollow0: E_ads -1.655 eV, height +2.20 A
+  W: selected (110) t0, gamma 3.303 J/m2, E_ads_min -1.657 eV [bridge1], 11 s
+    Mo (100) t0: 8 atoms Mo, gamma_mid 2.506 J/m2, ok (5 steps)
+    Mo (110) t0: 6 atoms Mo, gamma_mid 2.336 J/m2, ok (10 steps)
+    Mo (111) t0: 12 atoms Mo, gamma_mid 2.778 J/m2, ok (9 steps)
+      Mo ontop0: E_ads -0.236 eV, height +2.10 A
+      Mo bridge0: E_ads -0.718 eV, height +2.09 A
+      Mo bridge1: E_ads -0.983 eV, height +2.08 A
+      Mo bridge2: E_ads -0.659 eV, height +2.13 A
+      Mo hollow0: E_ads -0.980 eV, height +2.09 A
+  Mo: selected (110) t0, gamma 2.336 J/m2, E_ads_min -0.983 eV [bridge1], 10 s
+    Cu (100) t0: 6 atoms Cu, gamma_mid 1.433 J/m2, ok (6 steps)
+    Cu (110) t0: 8 atoms Cu, gamma_mid 1.531 J/m2, ok (10 steps)
+    Cu (111) t0: 6 atoms Cu, gamma_mid 1.236 J/m2, ok (10 steps)
+      Cu ontop0: E_ads +0.259 eV, height +1.84 A
+      Cu bridge0: E_ads +0.095 eV, height +1.80 A
+      Cu hollow0: E_ads +0.067 eV, height +1.80 A
+      Cu hollow1: E_ads +0.069 eV, height +1.81 A
+  Cu: selected (111) t0, gamma 1.236 J/m2, E_ads_min +0.067 eV [hollow0], 11 s
+    Ni (100) t0: 6 atoms Ni, gamma_mid 1.901 J/m2, ok (9 steps)
+    Ni (110) t0: 12 atoms Ni, gamma_mid 2.082 J/m2, ok (9 steps)
+    Ni (111) t0: 6 atoms Ni, gamma_mid 1.797 J/m2, ok (7 steps)
+      Ni ontop0: E_ads -0.880 eV, height +1.73 A
+      Ni bridge0: E_ads -1.097 eV, height +1.71 A
+      Ni hollow0: E_ads -1.126 eV, height +1.70 A
+      Ni hollow1: E_ads -1.115 eV, height +1.70 A
+  Ni: selected (111) t0, gamma 1.797 J/m2, E_ads_min -1.126 eV [hollow0], 13 s
+  TiN: dH_f(MLIP) -1.760 eV/atom; dmu_N in [-3.52, 0] eV
+    TiN (100) t0: 12 atoms TiN, gamma_mid 1.414 J/m2, ok (4 steps)
+    TiN (110) t0: 16 atoms TiN, gamma_mid 2.148 J/m2, ok (12 steps)
+    TiN (111) t0: 11 atoms Ti5N6, gamma_mid 2.489 J/m2, ok (7 steps)
+    TiN (111) t1: 11 atoms Ti6N5, gamma_mid 2.662 J/m2, ok (13 steps)
+      TiN ontop0: E_ads +0.021 eV, height +1.91 A
+      TiN ontop1: E_ads +1.433 eV, height +2.59 A
+      TiN bridge0: E_ads +0.024 eV, height +1.91 A
+      TiN bridge1: E_ads +0.024 eV, height +1.91 A
+      TiN bridge2: E_ads +1.084 eV, height +2.34 A
+      TiN bridge3: E_ads +1.084 eV, height +2.34 A
+      TiN hollow0: E_ads +0.024 eV, height +1.91 A
+      TiN hollow1: E_ads +0.024 eV, height +1.91 A
+      TiN hollow2: E_ads +1.082 eV, height +2.38 A
+      TiN hollow3: E_ads +1.083 eV, height +2.36 A
+  TiN: selected (100) t0, gamma 1.414 J/m2, E_ads_min +0.021 eV [ontop0], 35 s
+    C (graphite) (100) t0: 18 atoms C, gamma_mid 5.794 J/m2, ok (7 steps)
+    C (graphite) (100) t1: 18 atoms C, gamma_mid 5.785 J/m2, ok (7 steps)
+    C (graphite) (100) t2: 20 atoms C, gamma_mid 4.027 J/m2, ok (8 steps)
+    C (graphite) (001) t0: 8 atoms C, gamma_mid 0.045 J/m2, ok (0 steps)
+    C (graphite) (110) t0: 40 atoms C, gamma_mid 4.000 J/m2, ok (7 steps)
+    C (graphite) (101) t0: 18 atoms C, gamma_mid 5.575 J/m2, ok (16 steps)
+    C (graphite) (101) t1: 18 atoms C, gamma_mid 5.589 J/m2, ok (8 steps)
+    C (graphite) (101) t2: 20 atoms C, gamma_mid 7.228 J/m2, ok (18 steps)
+    C (graphite) (101) t3: 20 atoms C, gamma_mid 3.880 J/m2, ok (9 steps)
+    C (graphite) (111) t0: 40 atoms C, gamma_mid 3.951 J/m2, ok (7 steps)
+      C (graphite) ontop0: E_ads +2.339 eV, height +1.61 A
+      C (graphite) ontop1: E_ads +2.340 eV, height +1.62 A
+      C (graphite) bridge0: E_ads +2.342 eV, height +1.61 A
+      C (graphite) bridge1: E_ads +2.346 eV, height +1.61 A
+      C (graphite) bridge2: E_ads +2.342 eV, height +1.61 A
+      C (graphite) bridge3: E_ads +2.724 eV, height +1.63 A
+  C (graphite): selected (001) t0, gamma 0.045 J/m2, E_ads_min +2.339 eV [ontop0], 2403 s
+  TiB2: dH_f(MLIP) -1.117 eV/atom; dmu_B in [-1.67, 0] eV
+    TiB2 (100) t0: 11 atoms Ti3B8, gamma_mid 4.827 J/m2, ok (11 steps)
+    TiB2 (100) t1: 12 atoms TiB2, gamma_mid 3.512 J/m2, ok (6 steps)
+    TiB2 (100) t2: 10 atoms Ti2B3, gamma_mid 3.228 J/m2, ok (4 steps)
+    TiB2 (001) t0: 11 atoms Ti3B8, gamma_mid 3.263 J/m2, ok (6 steps)
+    TiB2 (001) t1: 10 atoms Ti2B3, gamma_mid 3.228 J/m2, ok (8 steps)
+    TiB2 (110) t0: 24 atoms TiB2, gamma_mid 3.036 J/m2, ok (4 steps)
+    TiB2 (101) t0: 17 atoms Ti5B12, gamma_mid 5.638 J/m2, ok (12 steps)
+    TiB2 (101) t1: 18 atoms TiB2, gamma_mid 2.404 J/m2, ok (12 steps)
+    TiB2 (101) t2: 16 atoms Ti3B5, gamma_mid 3.366 J/m2, ok (16 steps)
+    TiB2 (111) t0: 26 atoms Ti4B9, gamma_mid 3.589 J/m2, ok (20 steps)
+    TiB2 (111) t1: 25 atoms Ti9B16, gamma_mid 2.749 J/m2, ok (12 steps)
+      TiB2 ontop0: E_ads -0.598 eV, height +1.71 A
+      TiB2 ontop1: E_ads -0.594 eV, height +1.72 A
+      TiB2 ontop2: E_ads -0.435 eV, height +1.92 A
+      TiB2 bridge0: E_ads -0.437 eV, height +1.65 A
+      TiB2 bridge1: E_ads -0.594 eV, height +1.18 A
+      TiB2 bridge2: E_ads +0.078 eV, height +1.56 A
+      TiB2 bridge3: E_ads -0.597 eV, height +1.72 A
+      TiB2 bridge4: E_ads -0.436 eV, height +1.93 A
+      TiB2 bridge5: E_ads -0.594 eV, height +1.18 A
+      TiB2 bridge6: E_ads -0.597 eV, height +1.72 A
+      TiB2 bridge7: E_ads -0.436 eV, height +1.66 A
+      TiB2 bridge8: E_ads -0.597 eV, height +1.45 A
+      TiB2 hollow0: E_ads -0.598 eV, height +1.18 A
+      TiB2 hollow1: E_ads -0.596 eV, height +1.18 A
+      TiB2 hollow2: E_ads -0.597 eV, height +1.71 A
+      TiB2 hollow3: E_ads -0.596 eV, height +1.18 A
+      TiB2 hollow4: E_ads -0.596 eV, height +1.45 A
+      TiB2 hollow5: E_ads -0.432 eV, height +1.66 A
+  TiB2: selected (101) t1, gamma 2.404 J/m2, E_ads_min -0.598 eV [ontop0], 160 s
+  VB2: dH_f(MLIP) -0.812 eV/atom; dmu_B in [-1.22, 0] eV
+    VB2 (100) t0: 11 atoms V3B8, gamma_mid 4.545 J/m2, ok (6 steps)
+    VB2 (100) t1: 12 atoms VB2, gamma_mid 3.834 J/m2, ok (6 steps)
+    VB2 (100) t2: 10 atoms V2B3, gamma_mid 2.466 J/m2, ok (12 steps)
+    VB2 (001) t0: 11 atoms V3B8, gamma_mid 2.441 J/m2, ok (6 steps)
+    VB2 (001) t1: 10 atoms V2B3, gamma_mid 2.414 J/m2, ok (12 steps)
+    VB2 (110) t0: 24 atoms VB2, gamma_mid 2.915 J/m2, ok (8 steps)
+    VB2 (101) t0: 17 atoms V5B12, gamma_mid 5.251 J/m2, ok (15 steps)
+    VB2 (101) t1: 18 atoms VB2, gamma_mid 2.238 J/m2, ok (11 steps)
+    VB2 (101) t2: 16 atoms V3B5, gamma_mid 2.979 J/m2, ok (14 steps)
+    VB2 (111) t0: 26 atoms V4B9, gamma_mid 3.311 J/m2, ok (11 steps)
+    VB2 (111) t1: 25 atoms V9B16, gamma_mid 2.504 J/m2, ok (10 steps)
+      VB2 ontop0: E_ads +0.146 eV, height +1.64 A
+      VB2 ontop1: E_ads +0.142 eV, height +1.67 A
+      VB2 ontop2: E_ads +0.151 eV, height +1.93 A
+      VB2 bridge0: E_ads +0.148 eV, height +1.63 A
+      VB2 bridge1: E_ads +0.148 eV, height +1.89 A
+      VB2 bridge2: E_ads +0.142 eV, height +1.62 A
+      VB2 bridge3: E_ads +0.141 eV, height +1.66 A
+      VB2 bridge4: E_ads +0.148 eV, height +1.93 A
+      VB2 bridge5: E_ads +0.143 eV, height +1.57 A
+      VB2 bridge6: E_ads +0.664 eV, height +1.90 A
+      VB2 bridge7: E_ads +0.142 eV, height +1.57 A
+      VB2 bridge8: E_ads +0.146 eV, height +1.89 A
+      VB2 hollow0: E_ads +0.143 eV, height +1.62 A
+      VB2 hollow1: E_ads +0.143 eV, height +1.66 A
+      VB2 hollow2: E_ads +0.142 eV, height +1.57 A
+      VB2 hollow3: E_ads +0.149 eV, height +1.89 A
+      VB2 hollow4: E_ads +0.143 eV, height +1.57 A
+      VB2 hollow5: E_ads +0.150 eV, height +1.93 A
+  VB2: selected (101) t1, gamma 2.238 J/m2, E_ads_min +0.141 eV [bridge3], 195 s
+  CrB4: dH_f(MLIP) -0.429 eV/atom; dmu_B in [-0.54, 0] eV
+    CrB4 (100) t0: 40 atoms CrB4, gamma_mid 3.981 J/m2, ok (18 steps)
+    CrB4 (010) t0: 29 atoms Cr5B24, gamma_mid 3.237 J/m2, ok (20 steps)
+    CrB4 (010) t1: 27 atoms Cr5B22, gamma_mid 4.380 J/m2, ok (40 steps)
+    CrB4 (010) t2: 30 atoms CrB4, gamma_mid 5.421 J/m2, ok (24 steps)
+    CrB4 (010) t3: 28 atoms Cr3B11, gamma_mid 5.160 J/m2, ok (21 steps)
+    CrB4 (010) t4: 26 atoms Cr3B10, gamma_mid 3.885 J/m2, ok (18 steps)
+    CrB4 (001) t0: 19 atoms Cr3B16, gamma_mid 4.130 J/m2, ok (14 steps)
+    CrB4 (001) t1: 17 atoms Cr3B14, gamma_mid 3.661 J/m2, ok (35 steps)
+    CrB4 (001) t2: 20 atoms CrB4, gamma_mid 4.253 J/m2, ok (12 steps)
+    CrB4 (001) t3: 18 atoms Cr2B7, gamma_mid 4.650 J/m2, ok (11 steps)
+    CrB4 (001) t4: 16 atoms CrB3, gamma_mid 4.231 J/m2, ok (11 steps)
+    CrB4 (110) t0: 58 atoms Cr5B24, gamma_mid 4.557 J/m2, ok (131 steps)
+    CrB4 (110) t1: 54 atoms Cr5B22, gamma_mid 3.975 J/m2, ok (53 steps)
+    CrB4 (110) t2: 60 atoms CrB4, gamma_mid 3.702 J/m2, ok (28 steps)
+    CrB4 (110) t3: 56 atoms Cr3B11, gamma_mid 4.039 J/m2, ok (21 steps)
+    CrB4 (110) t4: 52 atoms Cr3B10, gamma_mid 4.316 J/m2, ok (19 steps)
+    CrB4 (101) t0: 38 atoms Cr3B16, gamma_mid 2.942 J/m2, ok (45 steps)
+    CrB4 (101) t1: 34 atoms Cr3B14, gamma_mid 3.755 J/m2, ok (26 steps)
+    CrB4 (101) t2: 40 atoms CrB4, gamma_mid 4.721 J/m2, ok (23 steps)
+    CrB4 (101) t3: 36 atoms Cr2B7, gamma_mid 4.402 J/m2, ok (44 steps)
+    CrB4 (101) t4: 32 atoms CrB3, gamma_mid 3.959 J/m2, ok (20 steps)
+    CrB4 (011) t0: 38 atoms Cr3B16, gamma_mid 4.718 J/m2, ok (46 steps)
+    CrB4 (011) t1: 36 atoms CrB5, gamma_mid 3.319 J/m2, ok (56 steps)
+    CrB4 (011) t2: 34 atoms Cr3B14, gamma_mid 3.413 J/m2, ok (19 steps)
+    CrB4 (011) t3: 40 atoms CrB4, gamma_mid 5.172 J/m2, ok (30 steps)
+    CrB4 (011) t4: 36 atoms Cr2B7, gamma_mid 3.981 J/m2, ok (17 steps)
+    CrB4 (011) t5: 34 atoms Cr4B13, gamma_mid 4.535 J/m2, ok (17 steps)
+    CrB4 (011) t6: 32 atoms CrB3, gamma_mid 4.757 J/m2, ok (19 steps)
+    CrB4 (111) t0: 59 atoms Cr11B48, gamma_mid 3.599 J/m2, ok (50 steps)
+    CrB4 (111) t1: 57 atoms Cr11B46, gamma_mid 3.963 J/m2, ok (39 steps)
+    CrB4 (111) t2: 57 atoms Cr11B46, gamma_mid 3.839 J/m2, ok (37 steps)
+    CrB4 (111) t3: 55 atoms CrB4, gamma_mid 3.828 J/m2, ok (42 steps)
+    CrB4 (111) t4: 55 atoms CrB4, gamma_mid 3.533 J/m2, ok (52 steps)
+    CrB4 (111) t5: 53 atoms Cr11B42, gamma_mid 3.576 J/m2, ok (25 steps)
+    CrB4 (111) t6: 53 atoms Cr11B42, gamma_mid 3.871 J/m2, ok (42 steps)
+    CrB4 (111) t7: 51 atoms Cr11B40, gamma_mid 3.874 J/m2, ok (21 steps)
+      CrB4 ontop0: E_ads -1.055 eV, height +1.33 A
+      CrB4 ontop1: E_ads -1.056 eV, height +1.33 A
+      CrB4 ontop2: E_ads -1.057 eV, height +1.21 A
+      CrB4 ontop3: E_ads -0.344 eV, height +1.45 A
+      CrB4 bridge0: E_ads -0.652 eV, height +1.87 A, NOT converged
+      CrB4 bridge1: E_ads -0.616 eV, height +1.34 A, NOT converged
+      CrB4 bridge2: E_ads -1.055 eV, height +1.43 A
+      CrB4 bridge3: E_ads -1.054 eV, height +1.44 A
+      CrB4 bridge4: E_ads -1.057 eV, height +1.44 A
+      CrB4 bridge5: E_ads -1.057 eV, height +1.44 A
+      CrB4 bridge6: E_ads -1.058 eV, height +1.44 A
+      CrB4 bridge7: E_ads -1.054 eV, height +1.54 A
+      CrB4 bridge8: E_ads -1.054 eV, height +1.44 A
+      CrB4 bridge9: E_ads -1.057 eV, height +1.54 A
+      CrB4 bridge10: E_ads -1.056 eV, height +1.45 A
+      CrB4 bridge11: E_ads -0.343 eV, height +1.67 A
+      CrB4 hollow0: E_ads +0.075 eV, height +1.98 A
+      CrB4 hollow1: E_ads -1.058 eV, height +1.54 A
+      CrB4 hollow2: E_ads -1.057 eV, height +1.42 A
+      CrB4 hollow3: E_ads -1.055 eV, height +1.44 A
+  CrB4: selected (101) t0, gamma 2.942 J/m2, E_ads_min -1.058 eV [bridge6], 935 s
+  TaB2: dH_f(MLIP) -0.725 eV/atom; dmu_B in [-1.09, 0] eV
+    TaB2 (100) t0: 11 atoms Ta3B8, gamma_mid 3.380 J/m2, ok (12 steps)
+    TaB2 (100) t1: 12 atoms TaB2, gamma_mid 2.316 J/m2, ok (13 steps)
+    TaB2 (100) t2: 10 atoms Ta2B3, gamma_mid 2.300 J/m2, ok (10 steps)
+    TaB2 (001) t0: 11 atoms Ta3B8, gamma_mid 2.198 J/m2, ok (8 steps)
+    TaB2 (001) t1: 10 atoms Ta2B3, gamma_mid 2.649 J/m2, ok (6 steps)
+    TaB2 (110) t0: 24 atoms TaB2, gamma_mid 1.926 J/m2, ok (7 steps)
+    TaB2 (101) t0: 17 atoms Ta5B12, gamma_mid 4.191 J/m2, ok (18 steps)
+    TaB2 (101) t1: 18 atoms TaB2, gamma_mid 1.612 J/m2, ok (20 steps)
+    TaB2 (101) t2: 16 atoms Ta3B5, gamma_mid 2.272 J/m2, ok (11 steps)
+    TaB2 (111) t0: 26 atoms Ta4B9, gamma_mid 2.366 J/m2, ok (22 steps)
+    TaB2 (111) t1: 25 atoms Ta9B16, gamma_mid 1.941 J/m2, ok (19 steps)
+      TaB2 ontop0: E_ads +0.254 eV, height +1.74 A
+      TaB2 ontop1: E_ads +0.313 eV, height +1.98 A
+      TaB2 ontop2: E_ads +0.254 eV, height +1.73 A
+      TaB2 bridge0: E_ads +0.314 eV, height +1.99 A
+      TaB2 bridge1: E_ads +0.314 eV, height +1.99 A
+      TaB2 bridge2: E_ads +0.313 eV, height +1.98 A
+      TaB2 bridge3: E_ads +0.254 eV, height +1.45 A
+      TaB2 bridge4: E_ads +0.254 eV, height +1.45 A
+      TaB2 bridge5: E_ads +0.863 eV, height +1.63 A
+      TaB2 bridge6: E_ads +0.253 eV, height +1.72 A
+      TaB2 bridge7: E_ads +0.253 eV, height +1.72 A
+      TaB2 bridge8: E_ads +0.255 eV, height +1.44 A
+      TaB2 hollow0: E_ads +0.313 eV, height +1.97 A
+      TaB2 hollow1: E_ads +0.256 eV, height +1.44 A
+      TaB2 hollow2: E_ads +0.254 eV, height +1.17 A
+      TaB2 hollow3: E_ads +0.255 eV, height +1.72 A
+      TaB2 hollow4: E_ads +0.254 eV, height +1.17 A
+      TaB2 hollow5: E_ads +0.254 eV, height +1.44 A
+  TaB2: selected (101) t1, gamma 1.612 J/m2, E_ads_min +0.253 eV [bridge6], 186 s
+  V2B3: dH_f(MLIP) -0.850 eV/atom; dmu_B in [-1.42, 0] eV
+    V2B3 (100) t0: 80 atoms V2B3, gamma_mid 2.859 J/m2, ok (16 steps)
+    V2B3 (010) t0: 20 atoms V2B3, gamma_mid 2.422 J/m2, ok (6 steps)
+    V2B3 (010) t1: 20 atoms V2B3, gamma_mid 3.973 J/m2, ok (6 steps)
+    V2B3 (001) t0: 40 atoms V2B3, gamma_mid 3.070 J/m2, ok (12 steps)
+    V2B3 (110) t0: 36 atoms VB2, gamma_mid 3.062 J/m2, ok (11 steps)
+    V2B3 (110) t1: 34 atoms V6B11, gamma_mid 3.294 J/m2, ok (15 steps)
+    V2B3 (110) t2: 38 atoms V7B12, gamma_mid 3.167 J/m2, ok (11 steps)
+    V2B3 (110) t3: 32 atoms V3B5, gamma_mid 3.078 J/m2, ok (16 steps)
+    V2B3 (110) t4: 40 atoms V2B3, gamma_mid 3.363 J/m2, ok (15 steps)
+    V2B3 (110) t5: 40 atoms V2B3, gamma_mid 2.998 J/m2, ok (16 steps)
+    V2B3 (110) t6: 38 atoms V8B11, gamma_mid 3.087 J/m2, ok (12 steps)
+    V2B3 (110) t7: 32 atoms V7B9, gamma_mid 2.860 J/m2, ok (17 steps)
+    V2B3 (110) t8: 36 atoms V4B5, gamma_mid 3.450 J/m2, ok (17 steps)
+    V2B3 (110) t9: 34 atoms V8B9, gamma_mid 3.149 J/m2, ok (18 steps)
+    V2B3 (101) t0: 120 atoms V2B3, gamma_mid 2.596 J/m2, ok (12 steps)
+    V2B3 (011) t0: 78 atoms V5B8, gamma_mid 3.480 J/m2, ok (19 steps)
+    V2B3 (011) t1: 72 atoms V7B11, gamma_mid 3.514 J/m2, ok (15 steps)
+    V2B3 (011) t2: 76 atoms V15B23, gamma_mid 3.298 J/m2, ok (22 steps)
+    V2B3 (011) t3: 76 atoms V15B23, gamma_mid 3.538 J/m2, ok (16 steps)
+    V2B3 (011) t4: 80 atoms V2B3, gamma_mid 3.322 J/m2, ok (15 steps)
+    V2B3 (011) t5: 80 atoms V2B3, gamma_mid 3.335 J/m2, ok (27 steps)
+    V2B3 (011) t6: 74 atoms V15B22, gamma_mid 3.444 J/m2, ok (14 steps)
+    V2B3 (011) t7: 74 atoms V15B22, gamma_mid 3.177 J/m2, ok (16 steps)
+    V2B3 (011) t8: 78 atoms V16B23, gamma_mid 3.182 J/m2, ok (16 steps)
+    V2B3 (011) t9: 72 atoms V5B7, gamma_mid 3.258 J/m2, ok (15 steps)
+    V2B3 (111) t0: 112 atoms V11B17, gamma_mid 2.543 J/m2, ok (14 steps)
+    V2B3 (111) t1: 120 atoms V2B3, gamma_mid 2.584 J/m2, ok (14 steps)
+    V2B3 (111) t2: 120 atoms V2B3, gamma_mid 3.269 J/m2, ok (14 steps)
+    V2B3 (111) t3: 108 atoms V11B16, gamma_mid 2.631 J/m2, ok (12 steps)
+      V2B3 ontop0: E_ads +1.201 eV, height +2.28 A
+      V2B3 ontop1: E_ads -0.207 eV, height +2.03 A
+      V2B3 bridge0: E_ads +0.696 eV, height +2.20 A
+      V2B3 bridge1: E_ads -0.209 eV, height +2.03 A
+      V2B3 bridge2: E_ads +0.631 eV, height +2.23 A
+      V2B3 hollow0: E_ads +0.692 eV, height +2.24 A
+      V2B3 hollow1: E_ads -0.209 eV, height +2.03 A
+  V2B3: selected (010) t0, gamma 2.422 J/m2, E_ads_min -0.209 eV [bridge1], 194 s
+  validation W: weighted gamma 3.349 J/m2 (4 s)
+  validation Mo: weighted gamma 2.369 J/m2 (3 s)
+  validation Cu: weighted gamma 1.279 J/m2 (1 s)
+  validation Ni: weighted gamma 1.856 J/m2 (1 s)
+  validation Ag: weighted gamma 0.691 J/m2 (6 s)
+  validation Ti: weighted gamma 1.379 J/m2 (5 s)
+  validation Pt: weighted gamma 1.233 J/m2 (2 s)
+  validation Au: weighted gamma 0.707 J/m2 (2 s)
+  validation Nb: weighted gamma 2.504 J/m2 (1 s)
+  validation Al: weighted gamma 0.661 J/m2 (0 s)
+  validation Fe: weighted gamma 2.011 J/m2 (2 s)
+  validation Hf: weighted gamma 1.579 J/m2 (6 s)
+  validation V: weighted gamma 2.584 J/m2 (1 s)
+  validation Zr: weighted gamma 1.591 J/m2 (5 s)
+  validation Cr: weighted gamma 2.820 J/m2 (2 s)
+  validation Co: weighted gamma 2.119 J/m2 (1 s)
+  validation Mg: weighted gamma 0.552 J/m2 (1 s)
+
+=== MACE-MPA-0 (medium-mpa-0) ===
+  reference B (mp-160): -6.6598 eV/atom
+  reference N (mp-25): -8.3201 eV/atom
+  reference Ti (mp-72): -7.8742 eV/atom
+  reference V (mp-146): -9.1156 eV/atom
+  reference Cr (mp-90): -9.5620 eV/atom
+  reference Ta (mp-569794): -11.8106 eV/atom
+  reference Al (mp-134): -3.7400 eV/atom
+    Al (100) t0: 6 atoms Al, gamma_mid 0.998 J/m2, ok (1 steps)
+    Al (110) t0: 8 atoms Al, gamma_mid 0.944 J/m2, ok (2 steps)
+    Al (111) t0: 6 atoms Al, gamma_mid 0.784 J/m2, ok (2 steps)
+      Al ontop0: E_ads +1.377 eV, height +2.02 A
+      Al bridge0: E_ads +0.900 eV, height +1.96 A
+      Al hollow0: E_ads +0.917 eV, height +2.05 A
+      Al hollow1: E_ads +0.917 eV, height +2.03 A
+  Al: selected (111) t0, gamma 0.784 J/m2, E_ads_min +0.900 eV [bridge0], 4 s
+    W (100) t0: 8 atoms W, gamma_mid 4.069 J/m2, ok (4 steps)
+    W (110) t0: 6 atoms W, gamma_mid 3.262 J/m2, ok (7 steps)
+    W (111) t0: 12 atoms W, gamma_mid 4.003 J/m2, ok (7 steps)
+      W ontop0: E_ads +0.471 eV, height +2.43 A
+      W bridge0: E_ads -0.139 eV, height +2.12 A
+      W bridge1: E_ads -0.723 eV, height +1.89 A
+      W bridge2: E_ads -0.130 eV, height +2.13 A
+      W hollow0: E_ads -0.723 eV, height +1.89 A
+  W: selected (110) t0, gamma 3.262 J/m2, E_ads_min -0.723 eV [hollow0], 4 s
+    Mo (100) t0: 8 atoms Mo, gamma_mid 3.194 J/m2, ok (10 steps)
+    Mo (110) t0: 6 atoms Mo, gamma_mid 2.737 J/m2, ok (9 steps)
+    Mo (111) t0: 12 atoms Mo, gamma_mid 3.168 J/m2, ok (11 steps)
+      Mo ontop0: E_ads +0.533 eV, height +2.27 A
+      Mo bridge0: E_ads +0.119 eV, height +2.03 A
+      Mo bridge1: E_ads -0.449 eV, height +1.84 A
+      Mo bridge2: E_ads +0.086 eV, height +1.98 A
+      Mo hollow0: E_ads -0.446 eV, height +1.83 A
+  Mo: selected (110) t0, gamma 2.737 J/m2, E_ads_min -0.449 eV [bridge1], 5 s
+    Cu (100) t0: 6 atoms Cu, gamma_mid 1.325 J/m2, ok (6 steps)
+    Cu (110) t0: 8 atoms Cu, gamma_mid 1.473 J/m2, ok (10 steps)
+    Cu (111) t0: 6 atoms Cu, gamma_mid 1.159 J/m2, ok (6 steps)
+      Cu ontop0: E_ads +0.645 eV, height +2.07 A
+      Cu bridge0: E_ads +0.434 eV, height +1.91 A
+      Cu hollow0: E_ads +0.383 eV, height +1.92 A
+      Cu hollow1: E_ads +0.392 eV, height +1.94 A
+  Cu: selected (111) t0, gamma 1.159 J/m2, E_ads_min +0.383 eV [hollow0], 9 s
+    Ni (100) t0: 6 atoms Ni, gamma_mid 3.199 J/m2, ok (8 steps)
+    Ni (110) t0: 12 atoms Ni, gamma_mid 3.242 J/m2, ok (9 steps)
+    Ni (111) t0: 6 atoms Ni, gamma_mid 2.549 J/m2, ok (9 steps)
+      Ni ontop0: E_ads -0.213 eV, height +2.13 A
+      Ni bridge0: E_ads -1.036 eV, height +1.79 A
+      Ni hollow0: E_ads -1.074 eV, height +1.87 A
+      Ni hollow1: E_ads -1.093 eV, height +1.85 A
+  Ni: selected (111) t0, gamma 2.549 J/m2, E_ads_min -1.093 eV [hollow1], 8 s
+  TiN: dH_f(MLIP) -1.733 eV/atom; dmu_N in [-3.47, 0] eV
+    TiN (100) t0: 12 atoms TiN, gamma_mid 1.251 J/m2, ok (7 steps)
+    TiN (110) t0: 16 atoms TiN, gamma_mid 2.578 J/m2, ok (8 steps)
+    TiN (111) t0: 11 atoms Ti5N6, gamma_mid 3.440 J/m2, ok (7 steps)
+    TiN (111) t1: 11 atoms Ti6N5, gamma_mid 3.329 J/m2, ok (5 steps)
+      TiN ontop0: E_ads +1.003 eV, height +1.89 A
+      TiN ontop1: E_ads +1.959 eV, height +2.41 A
+      TiN bridge0: E_ads +1.006 eV, height +1.88 A
+      TiN bridge1: E_ads +1.385 eV, height +1.87 A
+      TiN bridge2: E_ads +1.005 eV, height +1.88 A
+      TiN bridge3: E_ads +1.394 eV, height +1.87 A
+      TiN hollow0: E_ads +1.005 eV, height +1.87 A
+      TiN hollow1: E_ads +1.005 eV, height +1.87 A
+      TiN hollow2: E_ads +1.394 eV, height +1.86 A
+      TiN hollow3: E_ads +1.386 eV, height +1.85 A
+  TiN: selected (100) t0, gamma 1.251 J/m2, E_ads_min +1.003 eV [ontop0], 26 s
+    C (graphite) (100) t0: 18 atoms C, gamma_mid 6.034 J/m2, ok (8 steps)
+    C (graphite) (100) t1: 18 atoms C, gamma_mid 6.037 J/m2, ok (8 steps)
+    C (graphite) (100) t2: 20 atoms C, gamma_mid 4.608 J/m2, ok (5 steps)
+    C (graphite) (001) t0: 8 atoms C, gamma_mid 0.085 J/m2, ok (0 steps)
+    C (graphite) (110) t0: 40 atoms C, gamma_mid 4.501 J/m2, ok (11 steps)
+    C (graphite) (101) t0: 18 atoms C, gamma_mid 5.780 J/m2, ok (17 steps)
+    C (graphite) (101) t1: 18 atoms C, gamma_mid 5.793 J/m2, ok (23 steps)
+    C (graphite) (101) t2: 20 atoms C, gamma_mid 7.130 J/m2, ok (24 steps)
+    C (graphite) (101) t3: 20 atoms C, gamma_mid 4.429 J/m2, ok (14 steps)
+    C (graphite) (111) t0: 40 atoms C, gamma_mid 4.445 J/m2, ok (13 steps)
+      C (graphite) ontop0: E_ads +2.126 eV, height +2.24 A
+      C (graphite) ontop1: E_ads +2.114 eV, height +2.25 A
+      C (graphite) bridge0: E_ads +1.951 eV, height +2.09 A
+      C (graphite) bridge1: E_ads +2.147 eV, height +2.25 A
+      C (graphite) bridge2: E_ads +1.952 eV, height +2.08 A
+      C (graphite) bridge3: E_ads +2.003 eV, height +2.00 A
+  C (graphite): selected (001) t0, gamma 0.085 J/m2, E_ads_min +1.951 eV [bridge0], 80 s
+  TiB2: dH_f(MLIP) -1.066 eV/atom; dmu_B in [-1.60, 0] eV
+    TiB2 (100) t0: 11 atoms Ti3B8, gamma_mid 5.202 J/m2, ok (11 steps)
+    TiB2 (100) t1: 12 atoms TiB2, gamma_mid 4.469 J/m2, ok (10 steps)
+    TiB2 (100) t2: 10 atoms Ti2B3, gamma_mid 3.733 J/m2, ok (8 steps)
+    TiB2 (001) t0: 11 atoms Ti3B8, gamma_mid 3.406 J/m2, ok (2 steps)
+    TiB2 (001) t1: 10 atoms Ti2B3, gamma_mid 3.724 J/m2, ok (8 steps)
+    TiB2 (110) t0: 24 atoms TiB2, gamma_mid 3.889 J/m2, ok (7 steps)
+    TiB2 (101) t0: 17 atoms Ti5B12, gamma_mid 5.929 J/m2, ok (25 steps)
+    TiB2 (101) t1: 18 atoms TiB2, gamma_mid 3.172 J/m2, ok (13 steps)
+    TiB2 (101) t2: 16 atoms Ti3B5, gamma_mid 4.377 J/m2, ok (5 steps)
+    TiB2 (111) t0: 26 atoms Ti4B9, gamma_mid 4.137 J/m2, ok (14 steps)
+    TiB2 (111) t1: 25 atoms Ti9B16, gamma_mid 3.564 J/m2, ok (15 steps)
+      TiB2 ontop0: E_ads -0.081 eV, height +1.50 A, NOT converged
+      TiB2 ontop1: E_ads -0.144 eV, height +1.45 A
+      TiB2 ontop2: E_ads +0.263 eV, height +1.79 A
+      TiB2 bridge0: E_ads +0.258 eV, height +1.77 A
+      TiB2 bridge1: E_ads +0.258 eV, height +1.77 A
+      TiB2 bridge2: E_ads -0.144 eV, height +1.18 A
+      TiB2 bridge3: E_ads -0.144 eV, height +0.92 A
+      TiB2 bridge4: E_ads +0.503 eV, height +1.49 A
+      TiB2 bridge5: E_ads -0.144 eV, height +1.45 A
+      TiB2 bridge6: E_ads -0.144 eV, height +0.92 A
+      TiB2 bridge7: E_ads -0.144 eV, height +1.45 A
+      TiB2 bridge8: E_ads -0.144 eV, height +1.18 A
+      TiB2 hollow0: E_ads +0.260 eV, height +1.72 A
+      TiB2 hollow1: E_ads -0.067 eV, height +0.89 A, NOT converged
+      TiB2 hollow2: E_ads -0.143 eV, height +0.91 A
+      TiB2 hollow3: E_ads -0.144 eV, height +1.46 A
+      TiB2 hollow4: E_ads -0.143 eV, height +0.91 A
+      TiB2 hollow5: E_ads -0.141 eV, height +1.19 A
+  TiB2: selected (101) t1, gamma 3.172 J/m2, E_ads_min -0.144 eV [bridge5], 554 s
+  VB2: dH_f(MLIP) -0.740 eV/atom; dmu_B in [-1.11, 0] eV
+    VB2 (100) t0: 11 atoms V3B8, gamma_mid 4.731 J/m2, ok (5 steps)
+    VB2 (100) t1: 12 atoms VB2, gamma_mid 4.273 J/m2, ok (4 steps)
+    VB2 (100) t2: 10 atoms V2B3, gamma_mid 3.420 J/m2, ok (9 steps)
+    VB2 (001) t0: 11 atoms V3B8, gamma_mid 3.411 J/m2, ok (8 steps)
+    VB2 (001) t1: 10 atoms V2B3, gamma_mid 3.426 J/m2, ok (5 steps)
+    VB2 (110) t0: 24 atoms VB2, gamma_mid 3.419 J/m2, ok (6 steps)
+    VB2 (101) t0: 17 atoms V5B12, gamma_mid 5.190 J/m2, ok (21 steps)
+    VB2 (101) t1: 18 atoms VB2, gamma_mid 2.592 J/m2, ok (20 steps)
+    VB2 (101) t2: 16 atoms V3B5, gamma_mid 4.010 J/m2, ok (18 steps)
+    VB2 (111) t0: 26 atoms V4B9, gamma_mid 3.654 J/m2, ok (20 steps)
+    VB2 (111) t1: 25 atoms V9B16, gamma_mid 3.211 J/m2, ok (17 steps)
+      VB2 ontop0: E_ads -0.281 eV, height +1.41 A
+      VB2 ontop1: E_ads -0.281 eV, height +1.45 A
+      VB2 ontop2: E_ads -0.281 eV, height +1.41 A
+      VB2 bridge0: E_ads -0.281 eV, height +1.45 A
+      VB2 bridge1: E_ads -0.280 eV, height +1.45 A
+      VB2 bridge2: E_ads -0.278 eV, height +1.43 A
+      VB2 bridge3: E_ads -0.278 eV, height +1.42 A
+      VB2 bridge4: E_ads -0.282 eV, height +1.41 A
+      VB2 bridge5: E_ads -0.281 eV, height +1.40 A
+      VB2 bridge6: E_ads -0.281 eV, height +1.41 A
+      VB2 bridge7: E_ads +0.400 eV, height +1.80 A
+      VB2 bridge8: E_ads -0.281 eV, height +1.37 A
+      VB2 hollow0: E_ads -0.280 eV, height +1.45 A
+      VB2 hollow1: E_ads -0.281 eV, height +1.41 A
+      VB2 hollow2: E_ads -0.277 eV, height +1.41 A
+      VB2 hollow3: E_ads -0.279 eV, height +1.38 A
+      VB2 hollow4: E_ads -0.279 eV, height +1.38 A
+      VB2 hollow5: E_ads -0.281 eV, height +1.41 A
+  VB2: selected (101) t1, gamma 2.592 J/m2, E_ads_min -0.282 eV [bridge4], 303 s
+  CrB4: dH_f(MLIP) -0.336 eV/atom; dmu_B in [-0.42, 0] eV
+    CrB4 (100) t0: 40 atoms CrB4, gamma_mid 2.794 J/m2, ok (9 steps)
+    CrB4 (010) t0: 29 atoms Cr5B24, gamma_mid 3.221 J/m2, ok (16 steps)
+    CrB4 (010) t1: 27 atoms Cr5B22, gamma_mid 4.092 J/m2, ok (15 steps)
+    CrB4 (010) t2: 30 atoms CrB4, gamma_mid 4.135 J/m2, ok (10 steps)
+    CrB4 (010) t3: 28 atoms Cr3B11, gamma_mid 4.054 J/m2, ok (16 steps)
+    CrB4 (010) t4: 26 atoms Cr3B10, gamma_mid 3.045 J/m2, ok (27 steps)
+    CrB4 (001) t0: 19 atoms Cr3B16, gamma_mid 4.355 J/m2, ok (23 steps)
+    CrB4 (001) t1: 17 atoms Cr3B14, gamma_mid 3.059 J/m2, ok (27 steps)
+    CrB4 (001) t2: 20 atoms CrB4, gamma_mid 3.800 J/m2, ok (15 steps)
+    CrB4 (001) t3: 18 atoms Cr2B7, gamma_mid 4.106 J/m2, ok (14 steps)
+    CrB4 (001) t4: 16 atoms CrB3, gamma_mid 3.797 J/m2, ok (20 steps)
+    CrB4 (110) t0: 58 atoms Cr5B24, gamma_mid 4.487 J/m2, ok (19 steps)
+    CrB4 (110) t1: 54 atoms Cr5B22, gamma_mid 4.474 J/m2, ok (21 steps)
+    CrB4 (110) t2: 60 atoms CrB4, gamma_mid 2.332 J/m2, ok (13 steps)
+    CrB4 (110) t3: 56 atoms Cr3B11, gamma_mid 3.128 J/m2, ok (14 steps)
+    CrB4 (110) t4: 52 atoms Cr3B10, gamma_mid 3.874 J/m2, ok (14 steps)
+    CrB4 (101) t0: 38 atoms Cr3B16, gamma_mid 2.939 J/m2, ok (16 steps)
+    CrB4 (101) t1: 34 atoms Cr3B14, gamma_mid 3.338 J/m2, ok (17 steps)
+    CrB4 (101) t2: 40 atoms CrB4, gamma_mid 3.798 J/m2, ok (23 steps)
+    CrB4 (101) t3: 36 atoms Cr2B7, gamma_mid 4.008 J/m2, ok (22 steps)
+    CrB4 (101) t4: 32 atoms CrB3, gamma_mid 3.252 J/m2, ok (15 steps)
+    CrB4 (011) t0: 38 atoms Cr3B16, gamma_mid 3.930 J/m2, ok (37 steps)
+    CrB4 (011) t1: 36 atoms CrB5, gamma_mid 3.312 J/m2, ok (32 steps)
+    CrB4 (011) t2: 34 atoms Cr3B14, gamma_mid 3.454 J/m2, ok (10 steps)
+    CrB4 (011) t3: 40 atoms CrB4, gamma_mid 4.800 J/m2, ok (13 steps)
+    CrB4 (011) t4: 36 atoms Cr2B7, gamma_mid 2.638 J/m2, ok (10 steps)
+    CrB4 (011) t5: 34 atoms Cr4B13, gamma_mid 3.411 J/m2, ok (15 steps)
+    CrB4 (011) t6: 32 atoms CrB3, gamma_mid 3.905 J/m2, ok (15 steps)
+    CrB4 (111) t0: 59 atoms Cr11B48, gamma_mid 3.234 J/m2, ok (22 steps)
+    CrB4 (111) t1: 57 atoms Cr11B46, gamma_mid 3.037 J/m2, ok (18 steps)
+    CrB4 (111) t2: 57 atoms Cr11B46, gamma_mid 2.934 J/m2, ok (19 steps)
+    CrB4 (111) t3: 55 atoms CrB4, gamma_mid 2.819 J/m2, ok (55 steps)
+    CrB4 (111) t4: 55 atoms CrB4, gamma_mid 2.819 J/m2, ok (36 steps)
+    CrB4 (111) t5: 53 atoms Cr11B42, gamma_mid 2.878 J/m2, ok (15 steps)
+    CrB4 (111) t6: 53 atoms Cr11B42, gamma_mid 2.878 J/m2, ok (52 steps)
+    CrB4 (111) t7: 51 atoms Cr11B40, gamma_mid 3.338 J/m2, ok (13 steps)
+      CrB4 ontop0: E_ads -0.379 eV, height +1.31 A
+      CrB4 ontop1: E_ads -0.378 eV, height +1.20 A
+      CrB4 ontop2: E_ads -0.377 eV, height +1.31 A
+      CrB4 ontop3: E_ads +0.703 eV, height +2.17 A
+      CrB4 bridge0: E_ads -0.379 eV, height +0.86 A
+      CrB4 bridge1: E_ads -0.375 eV, height +1.30 A
+      CrB4 bridge2: E_ads -0.379 eV, height +0.97 A
+      CrB4 bridge3: E_ads -0.378 eV, height +0.98 A
+      CrB4 bridge4: E_ads -0.379 eV, height +0.97 A
+      CrB4 bridge5: E_ads -0.324 eV, height +1.02 A, NOT converged
+      CrB4 bridge6: E_ads +0.140 eV, height +1.43 A
+      CrB4 bridge7: E_ads -0.371 eV, height +0.86 A
+      CrB4 bridge8: E_ads -0.377 eV, height +1.08 A
+      CrB4 bridge9: E_ads +0.142 eV, height +1.44 A
+      CrB4 bridge10: E_ads -0.380 eV, height +0.97 A
+      CrB4 bridge11: E_ads -0.378 eV, height +1.20 A
+      CrB4 hollow0: E_ads -0.288 eV, height +0.90 A, NOT converged
+      CrB4 hollow1: E_ads -0.377 eV, height +0.96 A
+      CrB4 hollow2: E_ads -0.352 eV, height +1.10 A, NOT converged
+      CrB4 hollow3: E_ads +0.139 eV, height +1.43 A
+      CrB4 hollow4: E_ads -0.380 eV, height +0.97 A
+      CrB4 hollow5: E_ads +0.139 eV, height +1.66 A
+      CrB4 hollow6: E_ads -0.378 eV, height +0.86 A
+  CrB4: selected (110) t2, gamma 2.332 J/m2, E_ads_min -0.380 eV [hollow4], 2605 s
+  TaB2: dH_f(MLIP) -0.684 eV/atom; dmu_B in [-1.03, 0] eV
+    TaB2 (100) t0: 11 atoms Ta3B8, gamma_mid 3.977 J/m2, ok (5 steps)
+    TaB2 (100) t1: 12 atoms TaB2, gamma_mid 3.202 J/m2, ok (7 steps)
+    TaB2 (100) t2: 10 atoms Ta2B3, gamma_mid 2.522 J/m2, ok (5 steps)
+    TaB2 (001) t0: 11 atoms Ta3B8, gamma_mid 2.658 J/m2, ok (2 steps)
+    TaB2 (001) t1: 10 atoms Ta2B3, gamma_mid 2.342 J/m2, ok (4 steps)
+    TaB2 (110) t0: 24 atoms TaB2, gamma_mid 2.738 J/m2, ok (6 steps)
+    TaB2 (101) t0: 17 atoms Ta5B12, gamma_mid 4.286 J/m2, ok (16 steps)
+    TaB2 (101) t1: 18 atoms TaB2, gamma_mid 2.175 J/m2, ok (15 steps)
+    TaB2 (101) t2: 16 atoms Ta3B5, gamma_mid 2.938 J/m2, ok (11 steps)
+    TaB2 (111) t0: 26 atoms Ta4B9, gamma_mid 2.916 J/m2, ok (8 steps)
+    TaB2 (111) t1: 25 atoms Ta9B16, gamma_mid 2.378 J/m2, ok (8 steps)
+      TaB2 ontop0: E_ads +0.140 eV, height +1.73 A
+      TaB2 ontop1: E_ads +0.194 eV, height +1.85 A
+      TaB2 ontop2: E_ads +0.138 eV, height +1.71 A
+      TaB2 bridge0: E_ads +0.308 eV, height +1.45 A
+      TaB2 bridge1: E_ads +0.281 eV, height +1.21 A
+      TaB2 bridge2: E_ads +0.335 eV, height +1.51 A
+      TaB2 bridge3: E_ads +0.137 eV, height +1.74 A
+      TaB2 bridge4: E_ads +0.251 eV, height +1.91 A
+      TaB2 bridge5: E_ads +0.281 eV, height +1.21 A
+      TaB2 bridge6: E_ads +0.138 eV, height +1.74 A
+      TaB2 bridge7: E_ads +0.250 eV, height +1.64 A
+      TaB2 bridge8: E_ads +0.134 eV, height +1.46 A
+      TaB2 hollow0: E_ads +0.256 eV, height +1.36 A
+      TaB2 hollow1: E_ads +0.337 eV, height +1.49 A
+      TaB2 hollow2: E_ads +0.144 eV, height +1.75 A
+      TaB2 hollow3: E_ads +0.338 eV, height +1.49 A
+      TaB2 hollow4: E_ads +0.144 eV, height +1.47 A
+      TaB2 hollow5: E_ads +0.191 eV, height +1.57 A
+  TaB2: selected (101) t1, gamma 2.175 J/m2, E_ads_min +0.134 eV [bridge8], 161 s
+  V2B3: dH_f(MLIP) -0.797 eV/atom; dmu_B in [-1.33, 0] eV
+    V2B3 (100) t0: 80 atoms V2B3, gamma_mid 3.782 J/m2, ok (11 steps)
+    V2B3 (010) t0: 20 atoms V2B3, gamma_mid 3.567 J/m2, ok (6 steps)
+    V2B3 (010) t1: 20 atoms V2B3, gamma_mid 3.936 J/m2, ok (5 steps)
+    V2B3 (001) t0: 40 atoms V2B3, gamma_mid 3.739 J/m2, ok (9 steps)
+    V2B3 (110) t0: 36 atoms VB2, gamma_mid 3.818 J/m2, ok (16 steps)
+    V2B3 (110) t1: 34 atoms V6B11, gamma_mid 4.170 J/m2, ok (14 steps)
+    V2B3 (110) t2: 38 atoms V7B12, gamma_mid 3.983 J/m2, ok (14 steps)
+    V2B3 (110) t3: 32 atoms V3B5, gamma_mid 3.882 J/m2, ok (10 steps)
+    V2B3 (110) t4: 40 atoms V2B3, gamma_mid 4.101 J/m2, ok (13 steps)
+    V2B3 (110) t5: 40 atoms V2B3, gamma_mid 3.782 J/m2, ok (11 steps)
+    V2B3 (110) t6: 38 atoms V8B11, gamma_mid 3.738 J/m2, ok (12 steps)
+    V2B3 (110) t7: 32 atoms V7B9, gamma_mid 3.811 J/m2, ok (16 steps)
+    V2B3 (110) t8: 36 atoms V4B5, gamma_mid 4.125 J/m2, ok (12 steps)
+    V2B3 (110) t9: 34 atoms V8B9, gamma_mid 3.978 J/m2, ok (11 steps)
+    V2B3 (101) t0: 120 atoms V2B3, gamma_mid 3.236 J/m2, ok (19 steps)
+    V2B3 (011) t0: 78 atoms V5B8, gamma_mid 4.041 J/m2, ok (12 steps)
+    V2B3 (011) t1: 72 atoms V7B11, gamma_mid 4.155 J/m2, ok (13 steps)
+    V2B3 (011) t2: 76 atoms V15B23, gamma_mid 4.053 J/m2, ok (13 steps)
+    V2B3 (011) t3: 76 atoms V15B23, gamma_mid 4.017 J/m2, ok (11 steps)
+    V2B3 (011) t4: 80 atoms V2B3, gamma_mid 4.018 J/m2, ok (14 steps)
+    V2B3 (011) t5: 80 atoms V2B3, gamma_mid 3.908 J/m2, ok (10 steps)
+    V2B3 (011) t6: 74 atoms V15B22, gamma_mid 3.995 J/m2, ok (16 steps)
+    V2B3 (011) t7: 74 atoms V15B22, gamma_mid 3.955 J/m2, ok (12 steps)
+    V2B3 (011) t8: 78 atoms V16B23, gamma_mid 3.855 J/m2, ok (10 steps)
+    V2B3 (011) t9: 72 atoms V5B7, gamma_mid 3.935 J/m2, ok (11 steps)
+    V2B3 (111) t0: 112 atoms V11B17, gamma_mid 3.141 J/m2, ok (19 steps)
+    V2B3 (111) t1: 120 atoms V2B3, gamma_mid 3.213 J/m2, ok (24 steps)
+    V2B3 (111) t2: 120 atoms V2B3, gamma_mid 3.918 J/m2, ok (26 steps)
+    V2B3 (111) t3: 108 atoms V11B16, gamma_mid 3.230 J/m2, ok (16 steps)
+      V2B3 ontop0: E_ads -0.264 eV, height +0.69 A
+      V2B3 ontop1: E_ads +0.197 eV, height +1.68 A
+      V2B3 ontop2: E_ads -0.264 eV, height +1.68 A
+      V2B3 ontop3: E_ads -0.266 eV, height +1.69 A
+      V2B3 ontop4: E_ads +0.197 eV, height +1.68 A
+      V2B3 bridge0: E_ads -0.569 eV, height -0.25 A
+      V2B3 bridge1: E_ads -0.616 eV, height -0.37 A
+      V2B3 bridge2: E_ads -0.569 eV, height -0.39 A
+      V2B3 bridge3: E_ads +0.198 eV, height +0.75 A
+      V2B3 bridge4: E_ads +0.198 eV, height +0.75 A
+      V2B3 bridge5: E_ads -0.263 eV, height -0.32 A
+      V2B3 bridge6: E_ads -0.616 eV, height -0.29 A
+      V2B3 bridge7: E_ads -0.261 eV, height +0.68 A
+      V2B3 bridge8: E_ads -0.265 eV, height +0.76 A
+      V2B3 bridge9: E_ads +0.198 eV, height +1.68 A
+      V2B3 bridge10: E_ads +0.197 eV, height +1.75 A
+      V2B3 bridge11: E_ads -0.264 eV, height -0.39 A
+      V2B3 bridge12: E_ads -0.265 eV, height +0.68 A
+      V2B3 bridge13: E_ads -0.265 eV, height +0.68 A
+      V2B3 bridge14: E_ads -0.265 eV, height +0.69 A
+      V2B3 hollow0: E_ads -0.569 eV, height -0.40 A
+      V2B3 hollow1: E_ads +0.197 eV, height +0.75 A
+      V2B3 hollow2: E_ads -0.612 eV, height -0.29 A
+      V2B3 hollow3: E_ads -0.264 eV, height +0.69 A
+      V2B3 hollow4: E_ads -0.619 eV, height +0.70 A
+      V2B3 hollow5: E_ads +0.198 eV, height +1.76 A
+      V2B3 hollow6: E_ads -0.261 eV, height -0.39 A
+  V2B3: selected (111) t0, gamma 3.141 J/m2, E_ads_min -0.619 eV [hollow4], 1408 s
+  validation W: weighted gamma 3.294 J/m2 (3 s)
+  validation Mo: weighted gamma 2.788 J/m2 (4 s)
+  validation Cu: weighted gamma 1.197 J/m2 (3 s)
+  validation Ni: weighted gamma 2.643 J/m2 (3 s)
+  validation Ag: weighted gamma 0.715 J/m2 (8 s)
+  validation Ti: weighted gamma 1.875 J/m2 (6 s)
+  validation Pt: weighted gamma 1.644 J/m2 (1 s)
+  validation Au: weighted gamma 0.716 J/m2 (1 s)
+  validation Nb: weighted gamma 2.082 J/m2 (1 s)
+  validation Al: weighted gamma 0.820 J/m2 (0 s)
+  validation Fe: weighted gamma 2.365 J/m2 (1 s)
+  validation Hf: weighted gamma 1.712 J/m2 (4 s)
+  validation V: weighted gamma 2.541 J/m2 (1 s)
+  validation Zr: weighted gamma 1.488 J/m2 (5 s)
+  validation Cr: weighted gamma 2.598 J/m2 (2 s)
+  validation Co: weighted gamma 2.380 J/m2 (1 s)
+  validation Mg: weighted gamma 0.611 J/m2 (1 s)
+
+model agreement on Delta_Al: Spearman 0.83 over 12 substrates
+
+     model    substrate      role selected_hkl selected_formula  gamma_selected  E_ads_min best_site  best_site_incorporated  Delta_Al  gamma_ratio_to_Al label_both_models  all_converged  dHf_MLIP_eV_atom  dHf_MP_eV_atom
+ MACE-MP-0           Al reference          111               Al           0.638      1.033   bridge0                   False     0.000              1.000     indeterminate           True             0.000           0.000
+ MACE-MP-0            W reference          110                W           3.303     -1.657   bridge1                   False    -2.691              5.175     aluminophilic           True             0.000           0.000
+ MACE-MP-0           Mo reference          110               Mo           2.336     -0.983   bridge1                   False    -2.016              3.659     aluminophilic           True             0.000           0.000
+ MACE-MP-0           Cu reference          111               Cu           1.236      0.067   hollow0                   False    -0.967              1.936     aluminophilic           True             0.000           0.000
+ MACE-MP-0           Ni reference          111               Ni           1.797     -1.126   hollow0                   False    -2.160              2.814     aluminophilic           True             0.000           0.000
+ MACE-MP-0          TiN reference          100              TiN           1.414      0.021    ontop0                   False    -1.013              2.215     indeterminate           True            -1.760          -1.943
+ MACE-MP-0 C (graphite) reference          001                C           0.045      2.339    ontop0                   False     1.306              0.071     aluminophobic           True             0.000           0.003
+ MACE-MP-0         TiB2 candidate          101             TiB2           2.404     -0.598    ontop0                   False    -1.631              3.767     aluminophilic           True            -1.117          -1.100
+ MACE-MP-0          VB2 candidate          101              VB2           2.238      0.141   bridge3                   False    -0.892              3.505     aluminophilic           True            -0.812          -0.761
+ MACE-MP-0         CrB4 candidate          101           Cr3B16           2.942     -1.058   bridge6                   False    -2.091              4.608     aluminophilic          False            -0.429          -0.265
+ MACE-MP-0         TaB2 candidate          101             TaB2           1.612      0.253   bridge6                   False    -0.780              2.525     aluminophilic           True            -0.725          -0.663
+ MACE-MP-0         V2B3 candidate          010             V2B3           2.422     -0.209   bridge1                   False    -1.243              3.794     aluminophilic           True            -0.850          -0.833
+MACE-MPA-0           Al reference          111               Al           0.784      0.900   bridge0                   False     0.000              1.000     indeterminate           True             0.000           0.000
+MACE-MPA-0            W reference          110                W           3.262     -0.723   hollow0                   False    -1.623              4.159     aluminophilic           True             0.000           0.000
+MACE-MPA-0           Mo reference          110               Mo           2.737     -0.449   bridge1                   False    -1.350              3.490     aluminophilic           True             0.000           0.000
+MACE-MPA-0           Cu reference          111               Cu           1.159      0.383   hollow0                   False    -0.517              1.477     aluminophilic           True             0.000           0.000
+MACE-MPA-0           Ni reference          111               Ni           2.549     -1.093   hollow1                   False    -1.993              3.250     aluminophilic           True             0.000           0.000
+MACE-MPA-0          TiN reference          100              TiN           1.251      1.003    ontop0                   False     0.102              1.595     indeterminate           True            -1.733          -1.943
+MACE-MPA-0 C (graphite) reference          001                C           0.085      1.951   bridge0                   False     1.051              0.109     aluminophobic           True             0.000           0.003
+MACE-MPA-0         TiB2 candidate          101             TiB2           3.172     -0.144   bridge5                   False    -1.045              4.044     aluminophilic          False            -1.066          -1.100
+MACE-MPA-0          VB2 candidate          101              VB2           2.592     -0.282   bridge4                   False    -1.182              3.305     aluminophilic           True            -0.740          -0.761
+MACE-MPA-0         CrB4 candidate          110             CrB4           2.332     -0.380   hollow4                   False    -1.280              2.974     aluminophilic          False            -0.336          -0.265
+MACE-MPA-0         TaB2 candidate          101             TaB2           2.175      0.134   bridge8                   False    -0.766              2.774     aluminophilic           True            -0.684          -0.663
+MACE-MPA-0         V2B3 candidate          111           V11B17           3.141     -0.619   hollow4                   False    -1.519              4.005     aluminophilic           True            -0.797          -0.833
+
+validation (MLIP vs MP DFT weighted surface energy):
+     model  n  spearman  MAE_J_m2  median_ratio
+ MACE-MP-0 17     0.944     0.236         0.904
+MACE-MPA-0 17     0.939     0.169         0.958
+figures written to C:\Users\Uday\Documents\adib-substrate-screening\figures
+total time 9425 s

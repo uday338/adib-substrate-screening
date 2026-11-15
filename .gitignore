@@ -15,5 +15,6 @@ data/entries/*.tmp
 *.key
 
 # GNN smoke-test outputs (2-fold, 300-step bug check; numbers not meaningful)
-results/gnn_*_smoke.*
-figures/gnn_*_smoke.*
+results/*_smoke.*
+figures/*_smoke.*
+results/*_stdout.txt
