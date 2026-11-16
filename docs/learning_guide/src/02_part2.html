@@ -1,0 +1,261 @@
+
+<!-- ============================ PART II ============================ -->
+<h1 class="part">Part II<br>Computational materials science</h1>
+<p class="partsub">The thermodynamics behind "stable", what density functional theory computes and where it goes wrong, how Materials Project and pymatgen package those calculations, how a convex hull decides which compounds exist, and how the project turns all of this into an electrochemical stability window for every substrate.</p>
+
+<!-- ============================ CHAPTER 5 ============================ -->
+<h2 class="ch" id="ch5"><span class="num">5</span>Thermodynamics you need</h2>
+<p class="lead">Four ideas carry the whole project: Gibbs energy, chemical potential, open systems, and the grand potential. This chapter builds them up with as little formalism as possible.</p>
+
+<h3>5.1 Gibbs energy decides what is stable</h3>
+<p>At constant temperature and pressure a system moves towards the state of lowest <b>Gibbs free energy</b> $G = H - TS$ (enthalpy minus temperature times entropy). A reaction is possible only if $\Delta G &lt; 0$. For solids, the $pV$ term and most of the entropy are small compared with bonding energies, so the computational convention, used throughout Materials Project, is:</p>
+$$ G \approx E_{\text{DFT}} \quad (\text{0 K, no vibrations, no } pV). $$
+<p>This approximation is good for comparing solids with each other. It is worse for gases (N<sub>2</sub>, Cl<sub>2</sub>), whose entropy is large, and for liquids. The project lists "gas entropy" and "0 K energies" among its neglected effects for exactly this reason.</p>
+
+<h3>5.2 Chemical potential</h3>
+<p>The <b>chemical potential</b> of species $i$ is the change in $G$ when one atom (or mole) of $i$ is added, everything else fixed: $\mu_i = (\partial G/\partial N_i)_{T,p,N_{j\neq i}}$. It measures how much a species "wants to leave". Atoms move from where their chemical potential is high to where it is low. At equilibrium between two phases, every species that can move between them has the same $\mu$ in both. For a pure element in its standard state, $\mu = \mu^\circ$ (per atom, its DFT energy per atom). Diluting it lowers $\mu$: $\mu = \mu^\circ + k_B T \ln a$, where $a$ is the activity.</p>
+
+<h3>5.3 Open systems and reservoirs</h3>
+<p>A <b>closed</b> system has a fixed number of each kind of atom. An <b>open</b> system exchanges some species with a very large <b>reservoir</b> that fixes their chemical potential. A substrate in contact with a litre of chloroaluminate melt is open to aluminium and chlorine: whatever small amount of Al or Cl it takes or gives, the melt's composition, and hence $\mu_{\text{Al}}$ and $\mu_{\text{Cl}}$, does not change.</p>
+
+<h3>5.4 The grand potential</h3>
+<p>For a system open to species $k$ at fixed $\mu_k$, the quantity that is minimised at equilibrium is not $G$ but the <b>grand potential</b>:</p>
+$$ \Omega = G - \sum_{k\,\in\,\text{open}} \mu_k N_k . $$
+<p>Intuition: taking $N_k$ atoms from the reservoir costs $\mu_k N_k$, so it is fair to subtract that "price" when judging whether the system has gone downhill. A reaction between the substrate and the reservoir happens if it lowers $\Omega$. This is a Legendre transform. You do not need the formal mathematics, only the bookkeeping: <i>energy of the solid phases, minus what the exchanged atoms were worth in the reservoir.</i></p>
+
+<div class="box ex"><div class="t">Worked mini-example</div>
+<p>A piece of metal M sits in a reservoir that fixes $\mu_{\text{Cl}}$. Should it turn into MCl? Compare grand potentials per M atom: before, $\Omega_1 = E(\text{M})$; after, $\Omega_2 = E(\text{MCl}) - \mu_{\text{Cl}}$. If $\Omega_2 &lt; \Omega_1$, chlorination is favourable. Raising $\mu_{\text{Cl}}$ (a more "chlorinating" reservoir) makes $\Omega_2$ smaller, so eventually every metal chlorinates. Chapter 9 shows that raising the electrode potential raises $\mu_{\text{Cl}}$.</p></div>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Why is $G\approx E_{\text{DFT}}$ a better approximation for TiB<sub>2</sub> than for Cl<sub>2</sub> gas?</li>
+<li>In one sentence, what does the grand potential add to the Gibbs energy, and why?</li></ol></div>
+
+<!-- ============================ CHAPTER 6 ============================ -->
+<h2 class="ch" id="ch6"><span class="num">6</span>Density functional theory without the pain</h2>
+<p class="lead">The project never runs DFT itself; it uses DFT energies computed by Materials Project. But you must know what those numbers are, how accurate they are, and which errors can change a conclusion.</p>
+
+<h3>6.1 The problem DFT solves</h3>
+<p>The energy of a solid follows from quantum mechanics: solve the Schrödinger equation for all its electrons moving in the field of the nuclei. For more than a handful of electrons this is impossible to do exactly, because the wavefunction depends on 3N coordinates. <b>Density functional theory</b> rests on two results:</p>
+<ul>
+<li><b>Hohenberg–Kohn (1964):</b> the ground-state energy is a unique functional of the electron density $n(\mathbf r)$, a function of only three coordinates.</li>
+<li><b>Kohn–Sham (1965):</b> that density can be found by solving one-electron equations for fictitious non-interacting electrons in an effective potential. Everything hard about electron–electron interaction is packed into one term, the <b>exchange–correlation (XC) functional</b>.</li>
+</ul>
+<p>The XC functional is not known exactly and must be approximated. The approximations form a ladder:</p>
+<table>
+<tr><th>Level</th><th>Example</th><th>Uses</th><th>Notes</th></tr>
+<tr><td>LDA</td><td>local density approximation</td><td>density only</td><td>overbinds</td></tr>
+<tr><td>GGA</td><td><b>PBE</b></td><td>density + gradient</td><td>MP's workhorse; underestimates band gaps</td></tr>
+<tr><td>GGA+U</td><td>PBE+U</td><td>adds a Hubbard U on localised d/f electrons</td><td>used by MP for oxides/fluorides of some transition metals</td></tr>
+<tr><td>meta-GGA</td><td><b>r²SCAN</b></td><td>+ kinetic-energy density</td><td>better formation energies; MP's newer calculations</td></tr>
+</table>
+
+<h3>6.2 How a periodic DFT calculation works (in practice)</h3>
+<ul>
+<li>A crystal is a unit cell repeated forever (periodic boundary conditions). Electron wavefunctions are expanded in plane waves up to a cut-off energy. Core electrons are replaced by pseudopotentials (MP uses PAW).</li>
+<li>The Brillouin zone is sampled on a grid of k-points. Metals need dense grids.</li>
+<li>The atoms and cell are moved until forces and stresses vanish (a <b>relaxation</b>). The final total energy, structure, band structure and magnetic moments are stored.</li>
+</ul>
+
+<h3>6.3 What can go wrong (and matters here)</h3>
+<ul>
+<li><b>Band gaps</b>: GGA underestimates them, often badly. A small-gap semiconductor can come out metallic. The project's metallicity filter F2 inherits this error.</li>
+<li><b>Mixing errors</b>: GGA and GGA+U energies are not on the same scale, and neither is r²SCAN. Materials Project mixes them with fitted rules and adds empirical <b>energy corrections</b> (the "MP2020" scheme) for anions such as O, N, Cl and for +U metals. Chloride formation energies therefore depend on how the mixing was done. The project measures this effect directly (the "two energy routes", Ch 9.7).</li>
+<li><b>Magnetism</b>: Cr, Fe, Co, Ni compounds can converge to the wrong magnetic state. The project suggests this as a plausible (unverified) cause of Cr<sub>2</sub>N sitting 245 meV/atom above the hull although it exists and is stable in experiments.</li>
+<li><b>0 K, bulk, perfect crystals</b>: no temperature, no defects, no surfaces, no solvent.</li>
+</ul>
+<p>Typical errors in formation energies against experiment are of the order of 0.1 eV/atom. Errors largely cancel when similar compounds are compared, which is why convex hulls (Ch 8) work better than absolute energies would suggest.</p>
+
+<div class="box proj"><div class="t">In this project</div>
+<p>All energies are Materials Project's mixed GGA/GGA+U/r²SCAN energies with MP2020 corrections, retrieved through the API and cached in <span class="mono">data/</span>. The project computes nothing quantum-mechanical itself in Phase 1; it builds phase diagrams from those energies. In Phase 2, machine-learned potentials trained on MP DFT (Ch 15) stand in for new DFT surface calculations.</p></div>
+
+<!-- ============================ CHAPTER 7 ============================ -->
+<h2 class="ch" id="ch7"><span class="num">7</span>Materials Project and pymatgen</h2>
+<p class="lead">Materials Project (MP) is an open database of DFT calculations on well over a hundred thousand inorganic materials. pymatgen is the Python library it is built on. Together they provide every computed number in Phase 1.</p>
+
+<h3>7.1 What an MP record contains</h3>
+<p>Each material has an ID such as <span class="mono">mp-48</span> (graphite) or <span class="mono">mp-1145</span> (TiB<sub>2</sub>). The project retrieves these summary fields (<span class="mono">adib_data.py</span>, <span class="mono">SUMMARY_FIELDS</span>):</p>
+<table>
+<tr><th>Field</th><th>Meaning</th><th>Used for</th></tr>
+<tr><td class="mono">formation_energy_per_atom</td><td>energy to form the compound from its elements, eV/atom</td><td>ML target</td></tr>
+<tr><td class="mono">energy_above_hull</td><td>distance above the convex hull, eV/atom (Ch 8)</td><td>filter F1 (never an ML feature)</td></tr>
+<tr><td class="mono">is_metal</td><td>True if the PBE band gap is zero</td><td>filter F2</td></tr>
+<tr><td class="mono">band_gap</td><td>PBE band gap, eV</td><td>reporting; "full" ML feature set</td></tr>
+<tr><td class="mono">theoretical</td><td>False if the structure matches an experimental (ICSD) entry</td><td>confidence label</td></tr>
+<tr><td class="mono">database_IDs</td><td>links to ICSD entries</td><td><span class="mono">n_icsd</span></td></tr>
+<tr><td class="mono">density, volume, nsites</td><td>structure descriptors</td><td>"full" ML feature set</td></tr>
+<tr><td class="mono">symmetry</td><td>crystal system, space group</td><td>reporting</td></tr>
+<tr><td class="mono">weighted_work_function, weighted_surface_energy</td><td>Wulff-weighted surface data</td><td>only 18 of 330 compositions (elements)</td></tr>
+</table>
+
+<h3>7.2 Entries, chemical systems and the API</h3>
+<ul>
+<li>A <b>chemical system</b> (<span class="mono">chemsys</span>) is a set of elements written in sorted order, e.g. <span class="mono">B-Ti</span>. The function <span class="mono">canonical()</span> sorts them.</li>
+<li>A <b>ComputedEntry</b> is pymatgen's record of one calculation: composition, energy, energy adjustments (corrections) and an ID. Phase diagrams are built from lists of entries.</li>
+<li>Access goes through the <span class="mono">mp-api</span> client: <span class="mono">MPRester(key).materials.summary.search(...)</span> for summary data and <span class="mono">get_entries_in_chemsys([...])</span> for every entry in a chemical space. The API key is read from the environment variable <span class="mono">MP_API_KEY</span>, never written in the code.</li>
+<li>Everything fetched is cached (<span class="mono">data/screening_summary.csv</span>, <span class="mono">data/entries/*.json.gz</span>, <span class="mono">data/thermo/*.csv</span>), so the pipeline runs offline and reproducibly.</li>
+</ul>
+
+<h3>7.3 Two ways to get energies ("energy routes")</h3>
+<p>MP stores GGA/GGA+U and r²SCAN calculations side by side, and mixes them to put everything on one energy scale. The mixing can be done in two places:</p>
+<ol>
+<li><b>Client route</b> (primary): <span class="mono">get_entries_in_chemsys</span> downloads all entries of the whole space, e.g. {Ti, Al, Cl}, and the client mixes them consistently over that space.</li>
+<li><b>Server route</b> (alternative): MP's precomputed <i>thermo documents</i> (<span class="mono">GGA_GGA+U_R2SCAN</span>), mixed per material's own chemical system.</li>
+</ol>
+<p>The two routes give noticeably different chloride energies. For AlCl<sub>3</sub>, the formation energy is −1.69 eV/atom by the client route and −1.97 eV/atom by the server route. Rather than choose one silently, the project computes everything with both and reports the difference as a <b>method uncertainty</b>.</p>
+
+<h3>7.4 pymatgen classes you will meet in the code</h3>
+<table>
+<tr><th>Class / function</th><th>What it does</th></tr>
+<tr><td class="mono">Composition("TiB2")</td><td>parses formulas, counts atoms, gives <span class="mono">reduced_formula</span></td></tr>
+<tr><td class="mono">Element("Al")</td><td>element object with properties</td></tr>
+<tr><td class="mono">ComputedEntry, PDEntry</td><td>an energy attached to a composition</td></tr>
+<tr><td class="mono">PhaseDiagram(entries)</td><td>builds the convex hull; <span class="mono">get_hull_energy</span>, <span class="mono">stable_entries</span>, <span class="mono">el_refs</span></td></tr>
+<tr><td class="mono">GrandPotentialPhaseDiagram(entries, mu)</td><td>the same, but open to elements with fixed chemical potentials</td></tr>
+<tr><td class="mono">get_decomposition(comp)</td><td>which hull phases a composition splits into</td></tr>
+</table>
+
+<!-- ============================ CHAPTER 8 ============================ -->
+<h2 class="ch" id="ch8"><span class="num">8</span>Phase diagrams and the convex hull</h2>
+<p class="lead">Whether a compound can exist at all (filter F1) and what a substrate turns into when it reacts (the stability window) are both answered by one geometric construction: the lower convex hull of formation energies.</p>
+
+<h3>8.1 Formation energy</h3>
+<p>For a compound A<sub>x</sub>B<sub>y</sub> with total DFT energy $E$, the formation energy per atom is</p>
+$$ \Delta E_f = \frac{E(\mathrm{A}_x\mathrm{B}_y) - x\,\mu^\circ_{\mathrm{A}} - y\,\mu^\circ_{\mathrm{B}}}{x+y}, $$
+<p>where $\mu^\circ$ is the energy per atom of each pure element in its most stable form. Negative means the compound is more stable than the separated elements. Elements have $\Delta E_f = 0$ by definition (in their ground-state structure).</p>
+
+<h3>8.2 The convex hull</h3>
+<p>Plot $\Delta E_f$ against composition. Being lower than the elements is not enough: a compound must also be lower than <i>every mixture of other compounds</i> with the same overall composition. Mixtures lie on straight lines between the phases mixed, so the set of thermodynamically stable phases is the <b>lower convex hull</b> of all the points, the shape a string pulled tight underneath them would make.</p>
+
+<figure>
+<svg viewBox="0 0 620 270" width="88%">
+ <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+ <line x1="60" y1="40" x2="580" y2="40" stroke="#9aa0aa" stroke-dasharray="4 3"/>
+ <text x="585" y="44" font-size="10" fill="#4a4f59">0</text>
+ <path d="M60 250 V20" stroke="#16181d" marker-end="url(#a6)"/>
+ <text x="22" y="140" font-size="10" transform="rotate(-90 22 140)" text-anchor="middle">ΔE_f (eV/atom)</text>
+ <text x="60" y="265" font-size="11" font-weight="700" text-anchor="middle">A</text><text x="580" y="265" font-size="11" font-weight="700" text-anchor="middle">B</text>
+ <text x="320" y="265" font-size="10" text-anchor="middle" fill="#4a4f59">fraction of B →</text>
+ <polyline points="60,40 190,150 320,205 450,140 580,40" fill="none" stroke="#1c5cab" stroke-width="2.4"/>
+ <g fill="#1c5cab"><circle cx="60" cy="40" r="5"/><circle cx="190" cy="150" r="5"/><circle cx="320" cy="205" r="5"/><circle cx="450" cy="140" r="5"/><circle cx="580" cy="40" r="5"/></g>
+ <circle cx="255" cy="150" r="5" fill="#eb6834"/><line x1="255" y1="150" x2="255" y2="177" stroke="#eb6834" stroke-width="1.5" marker-end="url(#a6)"/>
+ <text x="262" y="145" font-size="10" fill="#b45f06">metastable: E_hull</text>
+ <circle cx="385" cy="110" r="5" fill="#eb6834"/><line x1="385" y1="110" x2="385" y2="170" stroke="#eb6834" stroke-width="1.5" marker-end="url(#a6)"/>
+ <text x="392" y="105" font-size="10" fill="#b45f06">unstable (large E_hull)</text>
+ <text x="190" y="172" font-size="10" text-anchor="middle">A₃B</text><text x="320" y="225" font-size="10" text-anchor="middle">AB</text><text x="458" y="160" font-size="10">AB₃</text>
+</svg>
+<figcaption>Figure 8.1. A binary convex hull (schematic). Blue points on the hull are stable. Orange points above it would lower their energy by decomposing into the two hull phases on either side. The vertical distance is the energy above hull, $E_{\text{hull}}$.</figcaption>
+</figure>
+
+<ul>
+<li><b>Energy above hull</b> $E_{\text{hull}}$: vertical distance from a point to the hull. Zero for stable phases. It is the energy per atom released if the phase decomposed into the hull phases.</li>
+<li><b>Decomposition products</b>: the hull phases at the ends of the hull segment below the composition (in three components, the corners of the hull triangle below it).</li>
+<li><b>Polymorphs</b>: different crystal structures with the same composition. Only the lowest can be on the hull; the others have $E_{\text{hull}}&gt;0$.</li>
+<li>In pymatgen: <span class="mono">PhaseDiagram(entries).get_e_above_hull(entry)</span>, <span class="mono">get_hull_energy(composition)</span>, <span class="mono">get_decomposition(composition)</span>.</li>
+</ul>
+
+<h3>8.3 Metastability: why $E_{\text{hull}}&gt;0$ is not a death sentence</h3>
+<p>Many real, useful materials sit slightly above the computed hull (diamond is above graphite!). Kinetic barriers keep them from decomposing, and DFT errors move points by tens of meV. Sun et al. (<i>Sci. Adv.</i> 2016) measured how far above the hull experimentally known crystals sit: median 15 meV/atom, <b>90th percentile 67 meV/atom</b> for all inorganic crystals, and 195 meV/atom for nitrides. The project uses these as its F1 thresholds: a material more metastable than 90% of known crystals is unlikely to be made.</p>
+
+<div class="box warn"><div class="t">Caveat that the project reports</div>
+<p>Cr<sub>2</sub>N is a known, measured-stable current collector, yet MP puts it 245 meV/atom above the hull, beyond even the nitride window, so F1 rejects it. The threshold was <i>not</i> changed after this was noticed. The failure is reported instead. This is what pre-registration (Ch 16) means in practice.</p></div>
+
+<h3>8.4 Ternary and higher systems</h3>
+<p>For three elements the composition space is a triangle and the hull is a surface made of triangular facets; the idea is identical. The stability window (Ch 9) needs the hull of four- and five-element spaces such as {Ti, B, Al, Cl}. pymatgen handles any number of components.</p>
+
+<!-- ============================ CHAPTER 9 ============================ -->
+<h2 class="ch" id="ch9"><span class="num">9</span>The stability window: the core descriptor</h2>
+<p class="lead">This chapter derives the project's central calculation step by step: how electrode potential sets the chemical potentials of Al and Cl, how a grand-potential phase diagram then tells whether a substrate reacts, and how $\varphi_{\text{ox}}$, $\varphi_{\text{red}}$ and $r_0$ come out of it. Code: <span class="mono">adib_windows.py</span>.</p>
+
+<h3>9.1 The melt as a reservoir of Al and Cl</h3>
+<p>The substrate can exchange two kinds of atoms with the melt: aluminium (plated or stripped) and chlorine (in chlorination). The melt is large, so it acts as a <b>reservoir</b> fixing $\mu_{\text{Al}}$ and $\mu_{\text{Cl}}$ (Ch 5.3). The two are not independent: the melt is saturated with AlCl<sub>3</sub>-type species, so taking one Al and three Cl from the melt is the same as taking one AlCl<sub>3</sub>:</p>
+$$ \mu_{\text{Al}} + 3\,\mu_{\text{Cl}} = g(\text{AlCl}_3) \qquad\Longrightarrow\qquad \mu_{\text{Cl}} = \frac{g(\text{AlCl}_3) - \mu_{\text{Al}}}{3}, $$
+<p>where $g(\text{AlCl}_3)$ is the convex-hull energy of AlCl<sub>3</sub> from the same set of entries (unit activity of AlCl<sub>3</sub> is assumed).</p>
+
+<h3>9.2 Electrode potential sets $\mu_{\text{Al}}$</h3>
+<p>Aluminium leaves the electrode by $\mathrm{Al} \rightarrow \mathrm{Al(III)}_{\text{melt}} + 3e^-$. At 0 V vs Al this is at equilibrium, so the reservoir's $\mu_{\text{Al}}$ equals that of Al metal, $\mu^\circ_{\text{Al}}$. If the electrode is held at potential $\varphi$ (V vs Al), each of the three released electrons ends up at an energy $e\varphi$ lower, which makes stripping $3e\varphi$ more favourable. Equivalently, the reservoir now values an Al atom $3e\varphi$ less:</p>
+$$ \boxed{\;\mu_{\text{Al}}(\varphi) = \mu^\circ_{\text{Al}} - 3e\varphi, \qquad \mu_{\text{Cl}}(\varphi) = \frac{g(\text{AlCl}_3) - \mu^\circ_{\text{Al}}}{3} + e\varphi\;} $$
+<ul>
+<li>$\varphi &gt; 0$: Al is "cheap" in the reservoir, Cl is "expensive" to keep away. Al-containing phases lose Al; metals gain Cl (oxidation, corrosion).</li>
+<li>$\varphi &lt; 0$: Al is "expensive", so the melt would deposit Al onto anything (Al supersaturation). The project reports values below 0 V only by their sign.</li>
+<li>With energies in eV and $\varphi$ in V, $e\varphi$ is simply $\varphi$ eV, which is why the code writes <span class="mono">mu_al = mu_al0 - 3.0 * phi</span>.</li>
+</ul>
+
+<h3>9.3 Does the substrate react? The driving force $r(\varphi)$</h3>
+<p>At each $\varphi$ the grand potential of any phase is $\Omega = E - \mu_{\text{Al}}N_{\text{Al}} - \mu_{\text{Cl}}N_{\text{Cl}}$. pymatgen's <span class="mono">GrandPotentialPhaseDiagram</span> builds the convex hull of $\Omega$ over the non-reservoir elements, which gives the lowest grand potential reachable by any combination of phases. For a substrate composition $c$:</p>
+$$ r(\varphi) = \frac{\Omega_{\text{open hull}}(c;\varphi) - \Omega_{\text{closed}}(c;\varphi)}{N_{\text{substrate atoms}}} \qquad (\text{eV per substrate atom}) $$
+<p>where $\Omega_{\text{closed}}$ is what the substrate has if it exchanges nothing. Then:</p>
+<ul>
+<li>$r = 0$ (within 1 meV/atom): no exchange with the melt can lower the energy. The substrate is <b>stable</b>.</li>
+<li>$r &lt; 0$: a reaction is favourable. The products tell you which kind:
+ <ul><li>products contain Cl → <b>chlorination</b> (anodic corrosion);</li>
+ <li>products have lost Al, gained no Cl → <b>Al extraction</b> (an aluminide being de-alloyed);</li>
+ <li>products have gained Al → <b>alloying</b> (intermetallic formation or aluminothermic reduction).</li></ul></li>
+</ul>
+<p>Because $r(\varphi)$ is the difference between a concave function (a minimum over phases of terms linear in $\varphi$) and a linear one, it is concave in $\varphi$, so the set where $r=0$ is a single interval: the <b>stability window</b>.</p>
+
+<figure>
+<svg viewBox="0 0 640 260" width="90%">
+ <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+ <rect x="200" y="20" width="230" height="190" fill="#e8f6ef"/>
+ <rect x="70" y="20" width="130" height="190" fill="#fdf0de"/>
+ <rect x="430" y="20" width="180" height="190" fill="#fbeceb"/>
+ <path d="M60 60 H620" stroke="#16181d" marker-end="url(#a7)"/>
+ <path d="M70 230 V15" stroke="#16181d" marker-end="url(#a7)"/>
+ <text x="615" y="52" font-size="10" text-anchor="end">φ (V vs Al)</text>
+ <text x="40" y="60" font-size="10" text-anchor="end">0</text>
+ <text x="30" y="150" font-size="10" transform="rotate(-90 30 150)" text-anchor="middle">r(φ), eV/atom</text>
+ <path d="M75 180 L200 60 L430 60 L610 200" fill="none" stroke="#1c5cab" stroke-width="2.6"/>
+ <line x1="200" y1="55" x2="200" y2="230" stroke="#16181d" stroke-dasharray="3 3"/><text x="200" y="246" font-size="11" text-anchor="middle" font-weight="700">φ_red</text>
+ <line x1="430" y1="55" x2="430" y2="230" stroke="#16181d" stroke-dasharray="3 3"/><text x="430" y="246" font-size="11" text-anchor="middle" font-weight="700">φ_ox</text>
+ <line x1="120" y1="55" x2="120" y2="230" stroke="#7a7f89" stroke-dasharray="1 3"/><text x="120" y="246" font-size="10" text-anchor="middle" fill="#4a4f59">0 V</text>
+ <circle cx="120" cy="132" r="4.5" fill="#b45f06"/><text x="128" y="128" font-size="10" fill="#b45f06">r₀ = r(0 V)</text>
+ <text x="135" y="200" font-size="10.5" text-anchor="middle" fill="#9a5304" font-weight="700">takes up Al</text><text x="135" y="214" font-size="9.5" text-anchor="middle" fill="#9a5304">(alloying)</text>
+ <text x="315" y="120" font-size="10.5" text-anchor="middle" fill="#137a52" font-weight="700">stable window</text><text x="315" y="134" font-size="9.5" text-anchor="middle" fill="#137a52">r = 0: no reaction possible</text>
+ <text x="520" y="120" font-size="10.5" text-anchor="middle" fill="#a8322a" font-weight="700">chlorinated</text><text x="520" y="134" font-size="9.5" text-anchor="middle" fill="#a8322a">(or Al extracted)</text>
+</svg>
+<figcaption>Figure 9.1. Schematic $r(\varphi)$ for a substrate that alloys with Al at the plating potential (here $\varphi_{\text{red}}&gt;0$, so $r_0&lt;0$). The window is the flat part. A substrate that is inert to Al has $\varphi_{\text{red}}&lt;0$ and $r_0 = 0$.</figcaption>
+</figure>
+
+<h3>9.4 The four numbers per substrate</h3>
+<table>
+<tr><th>Symbol</th><th>Definition</th><th>Meaning for the battery</th></tr>
+<tr><td>$\varphi_{\text{ox}}$</td><td>upper edge of the window: onset of the first <i>anodic</i> reaction (chlorination or Al extraction)</td><td>highest potential the bare collector can be pushed to after full stripping with no corrosion possible</td></tr>
+<tr><td>$\varphi_{\text{chlor}}$</td><td>onset of chlorination specifically</td><td>compared with measured corrosion onsets</td></tr>
+<tr><td>$\varphi_{\text{red}}$</td><td>highest $\varphi$ at which the substrate still takes up Al</td><td>$\varphi_{\text{red}}&gt;0$ means it reacts with Al at the plating potential</td></tr>
+<tr><td>$r_0$</td><td>$r$ at 0 V, eV per substrate atom</td><td>driving force for reaction with plated Al (0 = inert)</td></tr>
+</table>
+<p>Scan settings (fixed in advance): $\varphi$ from −1.5 to +3.5 V in 0.01 V steps (501 grand-potential diagrams per chemical space). For speed, the open diagrams are built only from the closed-hull stable entries, which is exact because no unstable entry can appear on a grand-potential hull.</p>
+
+<h3>9.5 The same thing by hand: a simple formula</h3>
+<p>For the simplest case, a metal M turning into one chloride MCl<sub>n</sub>, the grand-potential test reduces to a formula you can do on paper. Put elements at zero energy ($\mu^\circ = 0$) and let $H(\cdot)$ be the formation energy per formula unit. Then $\mu_{\text{Al}} = -3\varphi$ and $\mu_{\text{Cl}} = H(\text{AlCl}_3)/3 + \varphi$. The substrate has $\Omega_{\text{closed}} = 0$; the chloride has $\Omega = H(\text{MCl}_n) - n\,\mu_{\text{Cl}}$. Chlorination is favourable when this is negative, i.e. above</p>
+$$ \varphi_{\text{onset}} = \frac{H(\text{MCl}_n) - \tfrac{n}{3}\,H(\text{AlCl}_3)}{n} \quad\text{V}, $$
+<p>which is exactly the potential of the reaction $\mathrm{M} + \tfrac{n}{3}\mathrm{AlCl_3} \rightarrow \mathrm{MCl}_n + \tfrac{n}{3}\mathrm{Al}$, $E = \Delta G/(ne)$. The grand-potential machinery generalises this to every possible product combination (mixed chlorides, complexes such as AlCuCl<sub>4</sub>, N<sub>2</sub> or BCl<sub>3</sub> release from nitrides and borides) and finds the lowest one automatically.</p>
+
+<div class="box ex"><div class="t">Worked example: gold, server energy route (checked against the project's data)</div>
+<p>From <span class="mono">data/thermo/Al-Au-Cl.csv</span>: the lowest AlCl<sub>3</sub> entry (Al<sub>2</sub>Cl<sub>6</sub>) has $\Delta E_f = -1.9658$ eV/atom, so $H(\text{AlCl}_3) = 4 \times (-1.9658) = -7.863$ eV per formula unit. The lowest AuCl entry has $\Delta E_f = -0.5222$ eV/atom, so $H(\text{AuCl}) = 2 \times (-0.5222) = -1.044$ eV. With $n = 1$:</p>
+$$ \varphi_{\text{onset}}(\text{AuCl}) = -1.044 + \frac{7.863}{3} = -1.044 + 2.621 = 1.58\ \text{V}. $$
+<p>The lowest AuCl<sub>3</sub> entry ($-0.7201$ eV/atom, $H = -2.880$ eV, $n = 3$) gives $(-2.880 + 7.863)/3 = 1.66$ V, which is higher, so AuCl forms first. The pipeline's value for Au by this route, <span class="mono">phi_ox_alt</span> = <b>1.58 V</b>, matches. By the primary (client) route the pipeline gets 1.73 V with product AuCl, because both chloride energies differ between the routes (Ch 7.3). Wang et al. observed Au etching at 2.0 V. That is above both values, consistent with a lower bound.</p></div>
+
+<p>The alloying side works the same way. For $\mathrm{M} + k\,\mathrm{Al} \rightarrow \mathrm{MAl}_k$ with formation energy $H(\text{MAl}_k)&lt;0$, uptake of Al is favourable while $H - k\,\mu_{\text{Al}} &lt; 0$, i.e. for $\varphi &lt; -H/(3k)$. That limit is $\varphi_{\text{red}}$, and it is positive whenever the intermetallic is stable, so <b>any metal with a stable Al-rich intermetallic reacts with plated Al at 0 V</b>.</p>
+
+<h3>9.6 What the model deliberately leaves out</h3>
+<ul>
+<li>AlCl<sub>3</sub> activity ≠ 1 in a real acidic melt (shifts of tens of mV).</li>
+<li>Dissolution and complexation of the chloride products in the melt, which makes corrosion <i>easier</i> than computed (real onsets lower). Some complexes, such as Al<sub>2</sub>VCl<sub>8</sub> and AlCuCl<sub>4</sub>, are in MP and are partly captured.</li>
+<li>Gas entropy (N<sub>2</sub>, Cl<sub>2</sub>), temperature (0 K energies), the organic cation.</li>
+<li><b>Kinetics and passive films</b>: the reason TiN survives far beyond its bound.</li>
+<li>Surfaces and interfaces: bulk phases only.</li>
+</ul>
+<p>Hence the central interpretation: <b>$\varphi_{\text{ox}}$ is a thermodynamic lower bound on the measured anodic limit.</b> Corrosion well below it would contradict the model; survival far above it points to kinetic protection, which the model cannot see.</p>
+
+<h3>9.7 Method uncertainty from the two energy routes</h3>
+<p>Every window is computed twice, with client-route entries (<span class="mono">data/entries</span>) and with server-route thermo documents (<span class="mono">data/thermo</span>). Across all candidates, $\varphi_{\text{ox}}$ differs between routes by a median of 0.02 V (90th percentile 0.16 V, maximum 0.42 V). 88% of candidates keep the same priority tier with either route; the rest are labelled "lower confidence".</p>
+
+<div class="box proj"><div class="t">See it run</div>
+<p><span class="mono">python simple_screen.py</span> applies F1, F2 and the window to six materials (Ti, TiN, W, TiB<sub>2</sub>, VB<sub>2</sub>, Mg) from the cached data in a few seconds. Compare its output with this chapter: Ti is chlorinated at 0.10 V (to TiCl<sub>3</sub>) although it measures 1.1 V (passive oxide); TiN's bound is 0.83 V although it measures ≥ 2.5 V; TiB<sub>2</sub> and VB<sub>2</sub> have $r_0 = 0$; Mg has no window at all (it is displaced by Al).</p></div>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Derive $\mu_{\text{Cl}}(\varphi)$ from $\mu_{\text{Al}}(\varphi)$ and the AlCl<sub>3</sub> constraint. Why does raising $\varphi$ favour chlorination?</li>
+<li>Why is $r(\varphi)$ concave, and why does that guarantee a single window?</li>
+<li>For a metal that forms Al<sub>3</sub>M with $H = -1.2$ eV per formula unit, what is $\varphi_{\text{red}}$? (Answer: $1.2/9 \approx 0.13$ V.)</li>
+<li>Why is $\varphi_{\text{ox}}$ a lower bound and not an estimate of the measured onset?</li></ol></div>

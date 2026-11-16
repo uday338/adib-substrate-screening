@@ -1,0 +1,192 @@
+
+<!-- ============================ PART V ============================ -->
+<h1 class="part">Part V<br>The code</h1>
+<p class="partsub">Which libraries the project stands on and why, what every file in the repository does, how data flows between them, how to reproduce every number, and annotated readings of the functions that matter most.</p>
+
+<!-- ============================ CHAPTER 21 ============================ -->
+<h2 class="ch" id="ch21"><span class="num">21</span>The software stack</h2>
+<p class="lead">Everything is Python and open source. This table tells you what each library is and where the project uses it.</p>
+
+<table>
+<tr><th>Library</th><th>What it is</th><th>Used for</th></tr>
+<tr><td><b>numpy</b></td><td>arrays and numerical maths</td><td>potential grid, Pareto sorting, bootstrap</td></tr>
+<tr><td><b>pandas</b></td><td>tables (DataFrames)</td><td>every CSV in <span class="mono">data/</span> and <span class="mono">results/</span></td></tr>
+<tr><td><b>scipy</b></td><td>scientific routines</td><td>Spearman correlation</td></tr>
+<tr><td><b>pymatgen</b></td><td>materials analysis library underlying MP</td><td>Composition, entries, PhaseDiagram, GrandPotentialPhaseDiagram; slabs, adsorption sites, Wulff shapes (Phase 2)</td></tr>
+<tr><td><b>mp-api</b></td><td>official Materials Project client</td><td>MPRester: summary search, entries, thermo documents</td></tr>
+<tr><td><b>monty</b></td><td>serialisation helpers from the pymatgen team</td><td>MontyEncoder/Decoder for cached entries</td></tr>
+<tr><td><b>matminer</b></td><td>materials featurisation</td><td>Magpie <span class="mono">ElementProperty</span> features</td></tr>
+<tr><td><b>scikit-learn</b></td><td>classical ML</td><td>RidgeCV, RandomForest, StandardScaler, KFold, GroupKFold, LeaveOneGroupOut, permutation_importance</td></tr>
+<tr><td><b>xgboost</b></td><td>gradient-boosted trees</td><td>XGBRegressor (falls back to sklearn GradientBoosting if absent)</td></tr>
+<tr><td><b>matplotlib</b></td><td>plotting</td><td>all figures (<span class="mono">make_figures.py</span>)</td></tr>
+<tr><td><b>nbformat / Jupyter</b></td><td>notebooks</td><td><span class="mono">build_notebook.py</span> → <span class="mono">adib_workflow.ipynb</span></td></tr>
+<tr><td><b>PyTorch</b> (CUDA)</td><td>deep learning</td><td>Phase 1b GNN; <span class="mono">torch.func.vmap</span> trains many networks at once</td></tr>
+<tr><td><b>ASE</b></td><td>Atomic Simulation Environment</td><td>Phase 2: structures, BFGS relaxations, neighbour lists</td></tr>
+<tr><td><b>mace-torch</b></td><td>MACE interatomic potentials</td><td>Phase 2: MACE-MP-0, MACE-MPA-0 calculators</td></tr>
+</table>
+
+<div class="box warn"><div class="t">Two Python environments</div>
+<p><span class="mono">requirements.txt</span> pins the <b>GPU environment</b> (Python 3.12, PyTorch 2.11 for CUDA 12.8, MACE, CHGNet, ASE, pymatgen…), used for Phase 1b and Phase 2 on the RTX 3050 laptop GPU (4 GB). The Phase 1 scripts additionally need scikit-learn, xgboost, matminer and mp-api (install line in the docstring of <span class="mono">substrate_screening.py</span>). Close GPU-heavy apps (e.g. a browser) before long GPU runs; on 15 Nov a browser holding GPU memory made one chunk take 4 h instead of 5 min.</p></div>
+
+<!-- ============================ CHAPTER 22 ============================ -->
+<h2 class="ch" id="ch22"><span class="num">22</span>Repository tour and how to run it</h2>
+<p class="lead">What each file is, which files it reads and writes, and the commands that reproduce everything.</p>
+
+<h3>22.1 Scripts</h3>
+<table style="font-size:8.6pt">
+<tr><th>File</th><th>Role</th><th>Reads → writes</th></tr>
+<tr><td class="mono">run_all.py</td><td>one command for every stage</td><td>calls the scripts below in order</td></tr>
+<tr><td class="mono">adib_data.py</td><td>candidate families + cached MP retrieval</td><td>MP API → <span class="mono">data/screening_summary.csv</span>, <span class="mono">data/entries/</span>, <span class="mono">data/thermo/</span></td></tr>
+<tr><td class="mono">literature_benchmark.py</td><td>literature table with verification status</td><td>(hand-entered) → <span class="mono">data/literature_benchmark.csv</span></td></tr>
+<tr><td class="mono">adib_windows.py</td><td>stability window from grand-potential diagrams (library)</td><td>used by screening and simple_screen</td></tr>
+<tr><td class="mono">adib_screening.py</td><td>F1, F2, windows, Pareto, sensitivity, confidence</td><td>data → <span class="mono">results/stability_windows.csv</span>, <span class="mono">stability_curves.npz</span>, <span class="mono">screening_candidates.csv</span>, <span class="mono">screening_columns.csv</span>, <span class="mono">screening_funnel.csv</span>, <span class="mono">screening_sensitivity.csv</span></td></tr>
+<tr><td class="mono">adib_validate.py</td><td>known-material validation</td><td>literature + windows → <span class="mono">results/validation.csv</span></td></tr>
+<tr><td class="mono">adib_shortlist.py</td><td>report-style shortlist</td><td>candidates + literature → <span class="mono">results/shortlist.csv</span></td></tr>
+<tr><td class="mono">substrate_screening.py</td><td>Phase 1 ML benchmark (Ridge/RF/XGB, leakage audit, 3 splits, group bootstrap)</td><td>MP → <span class="mono">model_comparison.csv</span>, <span class="mono">leakage_audit.csv</span>, <span class="mono">oof_predictions.csv</span>, <span class="mono">mp_ml_dataset.csv</span>, permutation importances</td></tr>
+<tr><td class="mono">adib_ml_domain.py</td><td>aluminide external test + applicability domain</td><td>ML dataset + summary → <span class="mono">ml_domain.csv</span>, <span class="mono">ml_domain_summary.csv</span></td></tr>
+<tr><td class="mono">make_figures.py</td><td>every figure</td><td>results/ + data/ → <span class="mono">figures/*.png</span></td></tr>
+<tr><td class="mono">simple_screen.py</td><td>the core idea in ~60 lines, 6 materials</td><td>data → printed table</td></tr>
+<tr><td class="mono">build_notebook.py</td><td>generates the workflow notebook from the modules</td><td>→ <span class="mono">adib_workflow.ipynb</span></td></tr>
+<tr><td class="mono">adib_gnn.py</td><td>Phase 1b GNN, deep ensemble (branch <span class="mono">phase1b-gnn</span>)</td><td>ML dataset → <span class="mono">results/gnn_*</span>, <span class="mono">figures/gnn_*</span></td></tr>
+<tr><td class="mono">adib_surface.py</td><td>Phase 2 MLIP surface pre-screen (branch <span class="mono">phase1b-gnn</span>)</td><td>MP structures → <span class="mono">results/surface_*</span>, <span class="mono">figures/surface_*</span></td></tr>
+</table>
+
+<h3>22.2 Documents and data</h3>
+<ul>
+<li><span class="mono">docs/descriptors.md</span>: the pre-registered filters, thresholds and validation rules. <span class="mono">docs/phase2_protocol.md</span>: the Phase 2 protocol.</li>
+<li><span class="mono">docs/report.md</span>, <span class="mono">docs/midsem_report*</span>, <span class="mono">docs/endsem_report*</span>: reports (Overleaf template versions too).</li>
+<li><span class="mono">data/entries/*.json.gz</span>: every MP entry in each {substrate, Al, Cl} space (client route). <span class="mono">data/thermo/*.csv</span>: server-route formation energies.</li>
+<li><span class="mono">archive/</span>: superseded synthetic-only notebook and CSVs (marked SYNTHETIC) and early partial logs. Their numbers mean nothing about materials.</li>
+</ul>
+
+<h3>22.3 The main output: <span class="mono">screening_candidates.csv</span></h3>
+<table style="font-size:8.5pt">
+<tr><th>Column(s)</th><th>Type</th><th>Meaning</th></tr>
+<tr><td class="mono">formula, family, chemsys, material_id</td><td>A</td><td>identity of the representative polymorph</td></tr>
+<tr><td class="mono">energy_above_hull, formation_energy_per_atom, band_gap, is_metal, theoretical, n_icsd</td><td>A</td><td>MP properties</td></tr>
+<tr><td class="mono">phi_ox, phi_ox_censor, ox_mechanism, ox_products</td><td>A</td><td>anodic limit; "=" exact, "&lt;=" or "&gt;=" at the edge of the scan</td></tr>
+<tr><td class="mono">phi_chlor</td><td>A</td><td>chlorination onset (used in validation)</td></tr>
+<tr><td class="mono">phi_red, red_products, r0, kind0, products0</td><td>A</td><td>reaction with Al; <span class="mono">kind0</span> = "stable" or the reaction type at 0 V</td></tr>
+<tr><td class="mono">phi_ox_alt, phi_red_alt, r0_alt, phi_ox_method_spread</td><td>A</td><td>same with the server energy route</td></tr>
+<tr><td class="mono">passes_F1, passes_F2, status</td><td>C</td><td>filter outcomes</td></tr>
+<tr><td class="mono">pareto_layer, tier, tier_alt, confidence, reason</td><td>C</td><td>ranking and its robustness</td></tr>
+<tr><td class="mono">al_nucleation_affinity</td><td>–</td><td>placeholder in Phase 1: "Not available in the current dataset; proposed for Phase 2/DFT"</td></tr>
+</table>
+
+<h3>22.4 Running everything</h3>
+<pre><code><span class="c"># once: put your Materials Project key in the environment (Windows), then open a new terminal</span>
+setx MP_API_KEY "&lt;your key&gt;"
+
+<span class="c"># everything, fetching anything not cached (Phase 1 ML refit takes ~1.5 h)</span>
+python run_all.py
+<span class="c"># offline, from data/ only; skips the network and the ML refit (about half a minute)</span>
+python run_all.py --offline
+<span class="c"># keep existing Phase 1 ML results</span>
+python run_all.py --skip-ml
+
+<span class="c"># the core idea in one screen</span>
+python simple_screen.py
+<span class="c"># ML code on SYNTHETIC data: an install check only, numbers mean nothing</span>
+python substrate_screening.py --demo
+
+<span class="c"># Phase 1b and Phase 2 (GPU venv; branch phase1b-gnn)</span>
+.venv_gnn\Scripts\python.exe adib_gnn.py            <span class="c"># ~1 h GPU; --smoke for a 2-min bug check</span>
+.venv_gnn\Scripts\python.exe adib_gnn.py --analyse  <span class="c"># recompute paired comparisons, no training</span>
+.venv_gnn\Scripts\python.exe adib_surface.py        <span class="c"># a few hours GPU; --smoke for Al and TiB2 only</span></code></pre>
+
+<h3>22.5 Reproducibility by design</h3>
+<ul>
+<li><b>Fixed seeds</b>: <span class="mono">SEED = 42</span> in every script; the same 1,000 bootstrap draws are shared by every model, split and phase.</li>
+<li><b>Cached inputs</b>: the network is touched only by <span class="mono">adib_data.py</span>; everything downstream reads files.</li>
+<li><b>Atomic writes</b>: downloads go to a <span class="mono">.tmp</span> file that is renamed when complete, so an interrupted fetch never leaves a corrupt cache.</li>
+<li><b>No secrets in code</b>: the API key comes from <span class="mono">MP_API_KEY</span>; <span class="mono">.gitignore</span> excludes <span class="mono">.env</span> and <span class="mono">*.key</span>.</li>
+<li><b>Notebook cannot drift</b>: it is generated from the modules by <span class="mono">build_notebook.py</span>.</li>
+<li><b>Every figure has its numbers in a CSV</b>, so the figures can be checked.</li>
+</ul>
+
+<!-- ============================ CHAPTER 23 ============================ -->
+<h2 class="ch" id="ch23"><span class="num">23</span>Reading the key functions</h2>
+<p class="lead">Short excerpts from the real code, with what each line is doing. If you can explain these five pieces, you can explain the project's machinery.</p>
+
+<h3>23.1 Chemical potentials from the electrode potential (<span class="mono">adib_windows.py</span>)</h3>
+<pre><code><span class="k">def</span> reservoir(pd_):
+    <span class="c">"""mu_Al0 (eV/atom) and g(AlCl3) (eV per formula unit) from one entry set."""</span>
+    mu_al0 = pd_.el_refs[AL].energy_per_atom          <span class="c"># energy per atom of Al metal</span>
+    g_alcl3 = pd_.get_hull_energy(Composition("AlCl3"))  <span class="c"># hull energy of AlCl3</span>
+    <span class="k">return</span> mu_al0, g_alcl3
+
+<span class="k">def</span> chempots(phi, mu_al0, g_alcl3):
+    mu_al = mu_al0 - 3.0 * phi                        <span class="c"># mu_Al(phi) = mu_Al0 - 3 e phi</span>
+    <span class="k">return</span> {AL: mu_al, CL: (g_alcl3 - mu_al) / 3.0}   <span class="c"># mu_Al + 3 mu_Cl = g(AlCl3)</span></code></pre>
+<p>Both reference energies come from the <i>same</i> entry set as the substrate, so DFT errors are as consistent as possible.</p>
+
+<h3>23.2 The scan over potential (<span class="mono">adib_windows.scan</span>, core loop)</h3>
+<pre><code>pd_ = PhaseDiagram(entries)
+mu_al0, g_alcl3 = reservoir(pd_)
+entries = list(pd_.stable_entries)        <span class="c"># exact speed-up: only hull phases can appear</span>
+closed = {f: pd_.get_hull_energy(c) <span class="k">for</span> f, c <span class="k">in</span> comps.items()}
+<span class="k">for</span> i, phi <span class="k">in</span> enumerate(phis):              <span class="c"># -1.5 ... 3.5 V, step 0.01</span>
+    mu = chempots(phi, mu_al0, g_alcl3)
+    gpd = GrandPotentialPhaseDiagram(entries, mu)
+    <span class="k">for</span> f, c <span class="k">in</span> comps.items():
+        no = nonopen[f]                       <span class="c"># substrate atoms other than Al, Cl</span>
+        omega_closed = closed[f] - mu[AL] * c[AL] - mu[CL] * c[CL]
+        r = (gpd.get_hull_energy(no) - omega_closed) / no.num_atoms
+        curves[f][i] = r
+        <span class="k">if</span> r &lt; -TOL:                          <span class="c"># TOL = 1 meV per substrate atom</span>
+            dec = gpd.get_decomposition(no)   <span class="c"># what it turns into</span>
+            kinds[f][i] = _kind(dec, c, no)   <span class="c"># chlorination / Al extraction / alloying</span></code></pre>
+<p>After the loop, $\varphi_{\text{ox}}$ is the start of the final contiguous run of anodic reactions reaching the top of the scan (<span class="mono">_onset</span>), $\varphi_{\text{red}}$ the last potential with "alloying", and $r_0$ the value at the grid point nearest 0 V.</p>
+
+<h3>23.3 Classifying a reaction (<span class="mono">_kind</span>)</h3>
+<pre><code><span class="c"># Al and Cl per non-reservoir atom in the products, minus the same in the substrate</span>
+<span class="k">if</span> d_cl &gt; 1e-6:  <span class="k">return</span> "chlorination"     <span class="c"># gained Cl</span>
+<span class="k">if</span> d_al &lt; -1e-6: <span class="k">return</span> "Al extraction"    <span class="c"># lost Al, no Cl</span>
+<span class="k">if</span> d_al &gt; 1e-6:  <span class="k">return</span> "alloying"         <span class="c"># gained Al</span>
+<span class="k">return</span> "other"</code></pre>
+
+<h3>23.4 Non-dominated sorting (<span class="mono">adib_screening.pareto_layers</span>)</h3>
+<pre><code><span class="k">def</span> pareto_layers(obj):
+    <span class="c">"""Non-dominated sorting. obj: (n, k) array, every column to MAXIMISE."""</span>
+    layer = np.zeros(len(obj), dtype=int); remaining = np.arange(len(obj)); k = 1
+    <span class="k">while</span> len(remaining):
+        sub = obj[remaining]
+        dominated = np.zeros(len(sub), dtype=bool)
+        <span class="k">for</span> i <span class="k">in</span> range(len(sub)):
+            better_eq = np.all(sub &gt;= sub[i], axis=1)   <span class="c"># at least as good everywhere</span>
+            strictly  = np.any(sub &gt;  sub[i], axis=1)   <span class="c"># and better somewhere</span>
+            dominated[i] = np.any(better_eq &amp; strictly)
+        layer[remaining[~dominated]] = k                <span class="c"># this front gets layer k</span>
+        remaining = remaining[dominated]; k += 1
+    <span class="k">return</span> layer</code></pre>
+<p>Called with columns $[\varphi_{\text{ox}},\ r_0,\ -E_{\text{hull}}]$: the minus sign turns "minimise $E_{\text{hull}}$" into "maximise". The cost is $O(n^2)$ per layer, fine for 250 candidates.</p>
+
+<h3>23.5 Pooled and balanced scores (<span class="mono">substrate_screening.scores</span>)</h3>
+<pre><code>err = y - p
+n = np.bincount(sid)              <span class="c"># rows per chemical system</span>
+w = 1.0 / n[sid]                  <span class="c"># each system gets total weight 1</span>
+ybar = np.average(y, weights=w)
+"R2":     1 - np.sum(err**2) / np.sum((y - y.mean())**2),          <span class="c"># pooled</span>
+"R2_bal": 1 - np.sum(w * err**2) / np.sum(w * (y - ybar)**2),     <span class="c"># balanced</span>
+"MAE_bal": np.mean(np.bincount(sid, np.abs(err)) / n),             <span class="c"># per-system MAE, averaged</span></code></pre>
+
+<h3>23.6 The group bootstrap (<span class="mono">substrate_screening.evaluate</span>)</h3>
+<pre><code>rng = np.random.default_rng(SEED)
+<span class="k">for</span> _ <span class="k">in</span> range(N_BOOT):                                   <span class="c"># 1,000 draws</span>
+    draw = rng.integers(0, len(uniq), len(uniq))         <span class="c"># sample systems with replacement</span>
+    rows = np.concatenate([members[g] <span class="k">for</span> g <span class="k">in</span> draw])    <span class="c"># all rows of each drawn system</span>
+    copy = np.repeat(np.arange(len(draw)), [len(members[g]) <span class="k">for</span> g <span class="k">in</span> draw])
+    <span class="k">for</span> k, p <span class="k">in</span> pred.items():                             <span class="c"># every model and split, SAME draw</span>
+        <span class="k">for</span> metric, v <span class="k">in</span> scores(yt[rows], p[rows], copy).items():
+            boot.setdefault(k + (metric,), []).append(v)
+<span class="c"># SE = std of the draws; paired SE of a difference = std of (draws_a - draws_b)</span></code></pre>
+<p>A system drawn twice gets two different labels (<span class="mono">copy</span>), so the balanced metrics treat it as two systems, as a real resample would.</p>
+
+<h3>23.7 The validation verdict (<span class="mono">adib_validate.verdict</span>, core)</h3>
+<pre><code>AGREE_TOL, KINETIC_MARGIN = 0.2, 0.5                       <span class="c"># V, fixed in advance</span>
+<span class="k">if</span> t <span class="k">in</span> ("onset", "corrodes_at") <span class="k">and</span> e &lt; r.phi_ox - AGREE_TOL:
+    <span class="k">return</span> "framework disagrees"                         <span class="c"># corrodes below the bound</span>
+<span class="k">if</span> e &gt; r.phi_ox + KINETIC_MARGIN:
+    <span class="k">return</span> "framework agrees - kinetically stable beyond the thermodynamic bound"
+<span class="k">return</span> "framework agrees"</code></pre>
+<p>Note that <span class="mono">phi_ox</span> here is the chlorination onset <span class="mono">phi_chlor</span> (renamed when the tables are joined), because literature onsets measure oxidation of the substrate by the melt.</p>

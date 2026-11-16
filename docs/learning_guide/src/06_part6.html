@@ -1,0 +1,223 @@
+
+<!-- ============================ PART VI ============================ -->
+<h1 class="part">Part VI<br>Exam and viva</h1>
+<p class="partsub">Questions an examiner is likely to ask, with model answers in plain words; a glossary of every term in this guide; and a reading list with a learning plan.</p>
+
+<!-- ============================ CHAPTER 24 ============================ -->
+<h2 class="ch" id="ch24"><span class="num">24</span>Viva questions with model answers</h2>
+<p class="lead">Answer in your own words. The model answers show what a complete answer contains, not a script to memorise.</p>
+
+<div class="qa">
+<h3>A. Motivation and scope</h3>
+<h4>1. What problem does your project solve, in one sentence?</h4>
+<p>It identifies, by computation, which conductive materials could serve as the bare current collector onto which aluminium is plated in an anode-free aluminium dual-ion battery, and which computable descriptors separate good from bad candidates.</p>
+<h4>2. Why not just use aluminium foil?</h4>
+<p>A foil is mostly dead weight: a cell cycles 1–5 µm of Al while a 20 µm foil holds about 16 mAh cm<sup>−2</sup>. Removing it raises energy density and simplifies assembly. The price is that there is no reservoir, so every lost Al atom is lost for good and the substrate becomes critical.</p>
+<h4>3. Why can't you replace Al with another metal?</h4>
+<p>The acidic chloroaluminate melt contains Al only inside AlCl<sub>4</sub><sup>−</sup> and Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup>; reducing Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup> necessarily deposits aluminium. A different plated metal would be a different battery. The design freedom is in the substrate.</p>
+<h4>4. What is the research gap?</h4>
+<p>Current-collector studies for ADIBs concern almost only the positive side (graphite support, up to ~2.5 V). No systematic screen of negative-side, anode-free substrates across materials classes was found. That collector faces different conditions: Al plating near 0 V, and positive potentials only after complete stripping.</p>
+
+<h3>B. The core descriptor</h3>
+<h4>5. Explain $\varphi_{\text{ox}}$ to a non-specialist.</h4>
+<p>It is the highest potential the bare substrate can be held at before the melt can, thermodynamically, turn it into a chloride. Below it corrosion is impossible; above it corrosion is possible but not guaranteed to be fast.</p>
+<h4>6. Derive $\mu_{\text{Al}}(\varphi)$.</h4>
+<p>Al leaves the electrode as Al(III) plus three electrons. At 0 V vs Al this is in equilibrium, so $\mu_{\text{Al}} = \mu^\circ_{\text{Al}}$. At potential $\varphi$ each released electron is $e\varphi$ lower in energy, so stripping is favoured by $3e\varphi$, i.e. $\mu_{\text{Al}}(\varphi) = \mu^\circ_{\text{Al}} - 3e\varphi$. Chlorine follows from $\mu_{\text{Al}} + 3\mu_{\text{Cl}} = g(\text{AlCl}_3)$.</p>
+<h4>7. Why a grand potential and not just a reaction energy?</h4>
+<p>The substrate is open to Al and Cl exchanged with a large melt, so the right quantity to minimise is $\Omega = E - \mu_{\text{Al}}N_{\text{Al}} - \mu_{\text{Cl}}N_{\text{Cl}}$. Building the grand-potential convex hull also finds the lowest-energy product combination automatically, including mixed chlorides, complexes and gas release, instead of me guessing one reaction.</p>
+<h4>8. Your computed bound for TiN is 0.83 V but it is stable to 2.5 V. Isn't the model wrong?</h4>
+<p>No. $\varphi_{\text{ox}}$ is a lower bound: the model only says corrosion is impossible below it. TiN survives far beyond, almost certainly by kinetic protection (a passive surface layer), which a bulk thermodynamic model cannot represent. A real contradiction would be corrosion well <i>below</i> the bound, and none was found. The finding is useful because it locates the missing physics.</p>
+<h4>9. Why do you use two energy routes?</h4>
+<p>MP mixes GGA, GGA+U and r²SCAN energies, and doing the mixing over the whole chemical space versus per material gives different chloride energies (AlCl<sub>3</sub>: −1.69 vs −1.97 eV/atom). Rather than pick one silently, I compute both and report the spread (median 0.02 V, max 0.42 V) as a method uncertainty; 88% of tiers are unchanged and the rest are labelled lower confidence.</p>
+<h4>10. What does $r_0$ mean physically?</h4>
+<p>The energy per substrate atom released if the substrate reacts with aluminium at the plating potential (forming an intermetallic, or being reduced). $r_0 = 0$ means inert. A negative $r_0$ means plated Al can be consumed irreversibly.</p>
+
+<h3>C. Screening design</h3>
+<h4>11. Why the 67 and 195 meV/atom thresholds?</h4>
+<p>They are the 90th percentiles of the DFT metastability of experimentally known inorganic crystals (and of nitrides) from Sun et al. 2016. A candidate more metastable than 90% of known crystals is unlikely to be synthesisable. They were fixed before any result.</p>
+<h4>12. Why Pareto ranking instead of a score?</h4>
+<p>Any weighting of volts against eV/atom would be arbitrary and would hide the trade-off. The central result is precisely that the two objectives conflict: no material is both anodically stable to 1 V and inert to Al. A Pareto ranking shows the trade-off without inventing weights.</p>
+<h4>13. Why does Al<sub>6</sub>Fe appear on the first Pareto layer but not in your shortlist?</h4>
+<p>A Pareto front always contains the extreme of each objective. Al<sub>6</sub>Fe has $r_0 = 0$ (it cannot take more Al) but Al is extracted from it at 0.01 V. The reported shortlist applies the lowest pre-registered anodic scenario, $\varphi_{\text{ox}} \ge 0.5$ V, which removes such cases; this is stated, not hidden.</p>
+<h4>14. What is pre-registration and why did you do it?</h4>
+<p>Writing down thresholds and validation rules before computing results, so the validation is a real test and not something tuned to pass. It is why Cr<sub>2</sub>N's wrong rejection by F1 is reported instead of fixed.</p>
+<h4>15. Is "metallic at PBE" a good conductivity filter?</h4>
+<p>It is a proxy. PBE underestimates band gaps (so it can call a semiconductor metallic), metallic does not mean highly conductive, and native oxides are ignored. It removes clear insulators (e.g. Zr<sub>3</sub>N<sub>4</sub>, Hf<sub>3</sub>N<sub>4</sub>) and nothing more.</p>
+
+<h3>D. Results</h3>
+<h4>16. What is your main finding?</h4>
+<p>There is a trade-off: no stable metallic composition is both anodically stable to 1 V and inert to Al at 0 V. Transition-metal borides are the most consistent family: TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>, TaB<sub>2</sub> and V<sub>2</sub>B<sub>3</sub> are inert to Al with anodic limits of 0.6–0.9 V, and the MLIP surface pre-screen finds them aluminophilic. So they are the only compositions predicted to meet all three requirements.</p>
+<h4>17. Graphite ranks first on anodic stability. Why is it not your top recommendation?</h4>
+<p>It reacts with Al at 0 V in bulk thermodynamics (Al<sub>4</sub>C<sub>3</sub>, though kinetically slow), and in the surface pre-screen it is the only aluminophobic substrate: Al binds 1.1–1.3 eV less strongly to graphite than to Al(111), which favours island growth. It is cheap and the most anodically stable, so it remains a reference and a candidate if nucleation can be engineered.</p>
+<h4>18. How do you know the framework works?</h4>
+<p>Validation against verified measurements with rules fixed in advance: Cr, Au, Pt agree; Ti, Al, TiN, Cr<sub>2</sub>N are stable beyond the bound (kinetic); V's predicted Al<sub>3</sub>V matches UPD experiments; there are no disagreements. Spearman ρ = 0.74 for four onsets, which I describe as consistency, not significance.</p>
+<h4>19. How confident are you in the boride prediction?</h4>
+<p>It is a computational prediction resting on bulk DFT thermodynamics plus an MLIP pre-screen, with no chloroaluminate experiment found on borides. Several boride tiers change with the energy route ("lower confidence"). The prediction is testable: CV of sputtered TiB<sub>2</sub>/VB<sub>2</sub> films and Al plating efficiency on them.</p>
+
+<h3>E. Machine learning</h3>
+<h4>20. If you have DFT data, why use ML at all?</h4>
+<p>For materials in MP, ML adds nothing, so it does not rank anything. It is benchmarked to decide whether a later screen of hypothetical compositions, which have no DFT data, could trust it. The answer so far: for new chemical systems roughly yes, for new elements no, and its uncertainty is not yet reliable.</p>
+<h4>21. Why is a random train/test split misleading here?</h4>
+<p>Entries come in families (polymorphs, many compounds per system). A random split puts close relatives of each test material in training, so the model can memorise families. Leave-one-system-out and leave-one-element-out hold whole groups out and test real generalisation. The random-to-grouped gap measures the memorisation.</p>
+<h4>22. What is target leakage, and did you find any?</h4>
+<p>A feature that carries the answer and would not be available at prediction time. <span class="mono">energy_above_hull</span> equals formation energy exactly for elemental entries (8.9% of rows), so it was excluded. The audit found no other identity leaks and no single feature with grouped $R^2 &gt; 0.8$; 64 columns are group proxies, which is why grouped scores are the headline.</p>
+<h4>23. Why are tree models worse on unseen elements?</h4>
+<p>Trees predict averages of training targets and cannot extrapolate beyond the feature ranges they have seen. A held-out element can produce feature values outside training, which a tree files with the nearest leaf. Ridge extrapolates linearly and had a higher point estimate (0.75 vs 0.63), though the SEs do not resolve the difference.</p>
+<h4>24. What is a group bootstrap SE, and why "paired"?</h4>
+<p>I resample whole chemical systems 1,000 times and recompute each score; the standard deviation is the SE. Using the same draws for every model makes differences paired: the SE of the difference is computed draw by draw and is much smaller than combining separate SEs, because the models' errors are correlated.</p>
+<h4>25. Did the GNN help?</h4>
+<p>Not in accuracy: a tie on random splits, slightly worse on unseen systems (0.890 vs 0.931), equal on unseen elements. It showed that physical element descriptors are essential (one-hot collapses to −0.30 on unseen elements), and its ensemble σ ranks errors on unseen elements (ρ = 0.57) but fails on the unseen aluminide family (ρ = −0.12).</p>
+<h4>26. What is the difference between aleatoric and epistemic uncertainty?</h4>
+<p>Aleatoric is noise in the data itself: here, polymorphs with one formula but different energies. Epistemic is lack of knowledge: members of an ensemble disagree away from the training data. The deep ensemble's variance is the sum of the mean member variance and the variance of the member means.</p>
+
+<h3>F. Phase 2 and the cell</h3>
+<h4>27. Why MLIPs instead of DFT for surfaces?</h4>
+<p>No HPC access within the semester. Universal MLIPs trained on MP DFT give energies and forces far faster. I treated them as a pre-screen: two independent potentials, a decision rule requiring both to agree beyond ±0.1 eV, and a validation (ρ = 0.94 against DFT surface energies) fixed before any result.</p>
+<h4>28. What does $\Delta E_{\text{Al}}&lt;0$ mean?</h4>
+<p>An Al atom binds more strongly to the substrate surface than to an Al(111) surface, which favours wetting and layer-by-layer nucleation, analogous to "lithiophilicity" in anode-free Li cells.</p>
+<h4>29. Link your descriptors to cell performance.</h4>
+<p>With no reservoir, capacity decays as CE<sup>N</sup>: 99% gives 37% after 100 cycles, 99.9% gives 90%. Each descriptor maps onto a CE loss: alloying consumes Al irreversibly (10 nm of Ni → Al<sub>3</sub>Ni costs about 3.7% of a 1 mAh cm<sup>−2</sup> charge), poor wetting creates dead Al, and corrosion destroys the collector.</p>
+<h4>30. What would you do next with six more months?</h4>
+<p>DFT slab calculations on the inert borides and references; a kinetic/passivation descriptor to explain TiN; electrolyte activity and complexation; conformal intervals for ML; and, most important, an experiment: CV and plating efficiency on sputtered TiB<sub>2</sub> and VB<sub>2</sub>.</p>
+</div>
+
+<!-- ============================ CHAPTER 25 ============================ -->
+<h2 class="ch" id="ch25"><span class="num">25</span>Glossary</h2>
+<dl class="gl">
+<dt>ADIB</dt><dd>Aluminium dual-ion battery: Al plated at the negative electrode, AlCl<sub>4</sub><sup>−</sup> intercalated into graphite at the positive electrode.</dd>
+<dt>Activity</dt><dd>Effective concentration; $\mu = \mu^\circ + k_BT\ln a$.</dd>
+<dt>Aleatoric uncertainty</dt><dd>Irreducible noise in the data.</dd>
+<dt>Aluminophilic / -phobic</dt><dd>Al binds more / less strongly to the substrate surface than to Al(111) ($\Delta E_{\text{Al}}$ &lt; 0 / &gt; 0).</dd>
+<dt>Anode-free cell</dt><dd>Cell built without the metal anode; the metal is plated from the electrolyte onto a bare collector.</dd>
+<dt>Anodic limit</dt><dd>Potential above which a material is oxidised (here: chlorinated) by the electrolyte.</dd>
+<dt>Applicability domain</dt><dd>Region of feature space where a model has enough nearby training data to be trusted.</dd>
+<dt>Bootstrap</dt><dd>Resampling with replacement to estimate a statistic's variability.</dd>
+<dt>β-NLL</dt><dd>A re-weighted Gaussian negative log-likelihood loss for predicting mean and variance.</dd>
+<dt>Chemical potential μ</dt><dd>Change in free energy on adding one atom of a species.</dd>
+<dt>Chemical system (chemsys)</dt><dd>A set of elements, e.g. B–Ti; the grouping unit for cross-validation.</dd>
+<dt>Chloroaluminate melt</dt><dd>Ionic liquid of AlCl<sub>3</sub> and an organic chloride; acidic if AlCl<sub>3</sub> is in excess.</dd>
+<dt>Chlorination</dt><dd>Reaction of the substrate with the melt to form a metal chloride (anodic corrosion).</dd>
+<dt>Coulombic efficiency (CE)</dt><dd>Charge out ÷ charge in for one cycle.</dd>
+<dt>Convex hull</dt><dd>Lower envelope of formation energies; phases on it are thermodynamically stable.</dd>
+<dt>Current collector</dt><dd>Conducting support that carries electrons to and from the active material.</dd>
+<dt>Cyclic voltammetry</dt><dd>Sweeping potential back and forth while recording current.</dd>
+<dt>Deep ensemble</dt><dd>Several independently trained networks whose spread estimates uncertainty.</dd>
+<dt>Dendrite</dt><dd>Needle-like or mossy metal deposit.</dd>
+<dt>DFT</dt><dd>Density functional theory: quantum-mechanical method giving energies from the electron density.</dd>
+<dt>E<sub>hull</sub></dt><dd>Energy above the convex hull, eV/atom; 0 for stable phases.</dd>
+<dt>Epistemic uncertainty</dt><dd>Uncertainty from lack of data; shrinks with more data.</dd>
+<dt>Exchange–correlation functional</dt><dd>The approximated part of DFT (LDA, PBE, r²SCAN…).</dd>
+<dt>F1, F2</dt><dd>The project's hard filters: thermodynamic stability and metallicity.</dd>
+<dt>Faraday constant F</dt><dd>96,485 C per mole of electrons.</dd>
+<dt>Formation energy</dt><dd>Energy to form a compound from its elements, per atom.</dd>
+<dt>GGA, PBE</dt><dd>Generalised gradient approximation; PBE is the standard GGA functional.</dd>
+<dt>GGA+U</dt><dd>GGA with a Hubbard correction for localised d/f electrons.</dd>
+<dt>GNN</dt><dd>Graph neural network; here nodes are elements of a formula.</dd>
+<dt>Grand potential Ω</dt><dd>$G - \sum \mu_k N_k$ over open species; minimised in an open system.</dd>
+<dt>Group bootstrap</dt><dd>Bootstrap that resamples whole groups (chemical systems).</dd>
+<dt>GroupKFold / LOGO</dt><dd>Cross-validation that keeps groups intact; LOGO holds out one group per fold.</dd>
+<dt>ICSD</dt><dd>Inorganic Crystal Structure Database of experimentally known structures.</dd>
+<dt>Intercalation</dt><dd>Insertion of ions between layers of a host such as graphite.</dd>
+<dt>Intermetallic</dt><dd>Ordered compound of two metals, e.g. Al<sub>3</sub>Ni.</dd>
+<dt>Kinetic stability</dt><dd>Survival despite a favourable reaction, because it is too slow (e.g. passivation).</dd>
+<dt>kNN distance</dt><dd>Mean distance to the k nearest training points; an AD measure.</dd>
+<dt>Leakage</dt><dd>A feature that contains the answer and would not be available for new data.</dd>
+<dt>Lewis acid</dt><dd>Electron-pair (here chloride) acceptor; AlCl<sub>3</sub>.</dd>
+<dt>LOEO</dt><dd>Leave-one-element-out cross-validation.</dd>
+<dt>MACE</dt><dd>Equivariant message-passing interatomic potential; MACE-MP-0 and MPA-0 are universal versions.</dd>
+<dt>Magpie features</dt><dd>132 composition statistics of 22 elemental properties.</dd>
+<dt>Materials Project (MP)</dt><dd>Open database of DFT calculations with a Python API.</dd>
+<dt>Metastability</dt><dd>Existence above the hull, protected by kinetic barriers.</dd>
+<dt>Miller indices (hkl)</dt><dd>Labels of crystal planes and surfaces.</dd>
+<dt>MLIP</dt><dd>Machine-learned interatomic potential.</dd>
+<dt>Non-dominated sorting</dt><dd>Peeling a set into Pareto layers.</dd>
+<dt>Nucleation</dt><dd>Formation of the first stable clusters of a new phase.</dd>
+<dt>OOF prediction</dt><dd>Out-of-fold: a prediction from a model that did not see that row.</dd>
+<dt>Overpotential</dt><dd>Extra potential beyond equilibrium needed to drive a reaction at a rate.</dd>
+<dt>Paired difference</dt><dd>Difference of two models computed on the same resamples.</dd>
+<dt>Pareto front</dt><dd>Set of options not dominated by any other.</dd>
+<dt>Passivation</dt><dd>Protection by a thin, insoluble surface film.</dd>
+<dt>Permutation importance</dt><dd>Drop in score when one feature is shuffled.</dd>
+<dt>φ<sub>ox</sub>, φ<sub>chlor</sub>, φ<sub>red</sub></dt><dd>Anodic limit, chlorination onset, Al-alloying limit (V vs Al).</dd>
+<dt>Polymorph</dt><dd>Different crystal structure of the same composition.</dd>
+<dt>Pre-registration</dt><dd>Fixing thresholds and tests before seeing results.</dd>
+<dt>pymatgen</dt><dd>Python Materials Genomics library.</dd>
+<dt>R², MAE, RMSE</dt><dd>Regression metrics (Ch 10.3).</dd>
+<dt>r(φ), r<sub>0</sub></dt><dd>Reaction driving force with the melt at potential φ; its value at 0 V.</dd>
+<dt>r²SCAN</dt><dd>A meta-GGA functional; more accurate formation energies.</dd>
+<dt>Random forest</dt><dd>Average of many decorrelated decision trees.</dd>
+<dt>Reference electrode</dt><dd>Electrode of fixed potential against which others are measured.</dd>
+<dt>Ridge regression</dt><dd>Linear regression with an L2 penalty.</dd>
+<dt>Roost</dt><dd>Composition-graph neural network (Goodall &amp; Lee 2020).</dd>
+<dt>Slab</dt><dd>Periodic surface model with vacuum.</dd>
+<dt>Spearman ρ</dt><dd>Rank correlation.</dd>
+<dt>Standard error</dt><dd>Standard deviation of an estimate across repeated samples.</dd>
+<dt>Substrate</dt><dd>Here: the negative current collector Al is plated on.</dd>
+<dt>Surface energy γ</dt><dd>Energy per area to create a surface.</dd>
+<dt>UPD</dt><dd>Underpotential deposition: deposition positive of the bulk potential.</dd>
+<dt>Wulff construction</dt><dd>Equilibrium crystal shape from facet surface energies.</dd>
+<dt>XGBoost</dt><dd>Regularised gradient-boosted trees.</dd>
+</dl>
+
+<!-- ============================ CHAPTER 26 ============================ -->
+<h2 class="ch" id="ch26"><span class="num">26</span>Further reading and a learning plan</h2>
+<p class="lead">Sources the project itself cites (verified in its literature table or reports), followed by standard textbooks and method papers for going deeper. Check bibliographic details before citing anything from the second list in your own report.</p>
+
+<h3>26.1 Papers the project relies on</h3>
+<ol class="small">
+<li>Wang S., Kravchyk K.V., Filippin A.N., Müller U., Tiwari A.N., Buecheler S., Bodnarchuk M.I., Kovalenko M.V. <i>Adv. Sci.</i> 5, 1700712 (2018). doi:10.1002/advs.201700712. Current-collector corrosion onsets: the validation data.</li>
+<li>Oh Y., Lee G., Tak Y. <i>ChemElectroChem</i> 5, 3348 (2018). doi:10.1002/celc.201800892.</li>
+<li>Shi J., Zhang J., Guo J. <i>ACS Energy Lett.</i> 4, 2124 (2019). doi:10.1021/acsenergylett.9b01285.</li>
+<li>Reed L.D., Menke E. <i>J. Electrochem. Soc.</i> 160, A915 (2013). doi:10.1149/2.114306jes.</li>
+<li>Kravchyk K.V., Seno C., Kovalenko M.V. <i>ACS Energy Lett.</i> 5, 545 (2020). doi:10.1021/acsenergylett.9b02832. The electrolyte as active material.</li>
+<li>Cvetković V.S. et al. <i>Metals</i> 11, 123 (2021). doi:10.3390/met11010123. Al UPD and Al–V intermetallics.</li>
+<li>Zheng J. et al. <i>Nat. Energy</i> 6, 398 (2021). doi:10.1038/s41560-021-00797-7. Substrate bonding and reversible Al deposition.</li>
+<li>Wang L. et al. <i>Energy Storage Mater.</i> 44, 461 (2022). doi:10.1016/j.ensm.2021.10.044. Anode-free Al.</li>
+<li>Sun W. et al. <i>Sci. Adv.</i> 2, e1600225 (2016). doi:10.1126/sciadv.1600225. Metastability thresholds for F1.</li>
+<li>Goodall R.E.A., Lee A.A. <i>Nat. Commun.</i> 11, 6280 (2020). Roost.</li>
+<li>Lakshminarayanan B., Pritzel A., Blundell C. NeurIPS (2017). Deep ensembles.</li>
+<li>Seitzer M. et al. ICLR (2022). β-NLL.</li>
+<li>Batatia I. et al. MACE (NeurIPS 2022) and the MACE-MP-0 foundation model (2023).</li>
+<li>Tran R. et al. <i>Sci. Data</i> 3, 160080 (2016). DFT surface energies of elemental crystals (validation V1).</li>
+</ol>
+
+<h3>26.2 Going deeper</h3>
+<table class="small">
+<tr><th>Topic</th><th>Where to learn it</th></tr>
+<tr><td>Electrochemistry</td><td>Bard &amp; Faulkner, <i>Electrochemical Methods</i> (Ch 1–3 for potentials, kinetics; CV chapter)</td></tr>
+<tr><td>Al batteries</td><td>Lin M.-C. et al., "An ultrafast rechargeable aluminium-ion battery", <i>Nature</i> (2015); recent reviews on Al-graphite / dual-ion batteries</td></tr>
+<tr><td>DFT</td><td>Sholl &amp; Steckel, <i>Density Functional Theory: A Practical Introduction</i></td></tr>
+<tr><td>Materials Project</td><td>Jain A. et al., "The Materials Project", <i>APL Materials</i> (2013); docs.materialsproject.org</td></tr>
+<tr><td>pymatgen, phase diagrams</td><td>Ong S.P. et al., pymatgen paper, <i>Comput. Mater. Sci.</i> (2013); Ong et al., Li–Fe–P–O<sub>2</sub> phase diagram from first principles, <i>Chem. Mater.</i> (2008), the origin of grand-potential (open-element) phase diagrams in this form</td></tr>
+<tr><td>Electrochemical stability windows by grand potential</td><td>Zhu Y., He X., Mo Y., solid-electrolyte stability windows, <i>ACS Appl. Mater. Interfaces</i> (2015): the same idea with Li as the open element</td></tr>
+<tr><td>Composition features</td><td>Ward L. et al., Magpie, <i>npj Comput. Mater.</i> (2016); matminer paper, <i>Comput. Mater. Sci.</i> (2018)</td></tr>
+<tr><td>ML foundations</td><td>James, Witten, Hastie, Tibshirani, <i>An Introduction to Statistical Learning</i> (free online); scikit-learn user guide</td></tr>
+<tr><td>Trees and boosting</td><td>Breiman, "Random Forests", <i>Machine Learning</i> (2001); Chen &amp; Guestrin, "XGBoost", KDD (2016)</td></tr>
+<tr><td>Grouped validation in materials</td><td>Meredig B. et al., extrapolation and leave-one-cluster-out CV, <i>Mol. Syst. Des. Eng.</i> (2018)</td></tr>
+<tr><td>Bootstrap</td><td>Efron &amp; Tibshirani, <i>An Introduction to the Bootstrap</i></td></tr>
+<tr><td>Conformal prediction</td><td>Angelopoulos &amp; Bates, "A Gentle Introduction to Conformal Prediction" (arXiv, 2021)</td></tr>
+</table>
+
+<h3>26.3 A two-week learning plan</h3>
+<table>
+<tr><th>Days</th><th>Do</th><th>You can now…</th></tr>
+<tr><td>1–2</td><td>Ch 1–4. Work the Faraday and CE numbers yourself.</td><td>explain the cell and the three substrate requirements</td></tr>
+<tr><td>3–4</td><td>Ch 5, 8. Draw a binary hull by hand from four made-up compounds.</td><td>explain $E_{\text{hull}}$ and F1</td></tr>
+<tr><td>5–6</td><td>Ch 9. Redo the gold example; run <span class="mono">simple_screen.py</span> and explain every column.</td><td>derive and defend $\varphi_{\text{ox}}$, $r_0$</td></tr>
+<tr><td>7</td><td>Ch 6–7. Open <span class="mono">data/screening_summary.csv</span> and find TiB<sub>2</sub>.</td><td>say what MP numbers are and where they can be wrong</td></tr>
+<tr><td>8–9</td><td>Ch 10–13. Read <span class="mono">results/model_comparison.csv</span> against Table 19.1.</td><td>explain grouped CV, leakage, paired SEs</td></tr>
+<tr><td>10</td><td>Ch 14–15.</td><td>explain the GNN and the MLIP pre-screen and their verdicts</td></tr>
+<tr><td>11–12</td><td>Ch 16–20 twice.</td><td>state every result with its caveat</td></tr>
+<tr><td>13–14</td><td>Ch 24 aloud, without notes; ask a friend to pick questions at random.</td><td>defend the project in a viva</td></tr>
+</table>
+
+<div class="box key"><div class="t">The five sentences to remember</div>
+<ol>
+<li>In an anode-free ADIB the substrate must resist the melt after stripping, not react with plated Al, and let Al nucleate evenly.</li>
+<li>Grand-potential phase diagrams open to Al and Cl give, for every substrate, a thermodynamic lower bound on its anodic limit and its reactivity with Al.</li>
+<li>No stable metallic composition is both anodically stable to 1 V and inert to Al; the trade-off is the central result.</li>
+<li>Transition-metal borides (TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>, TaB<sub>2</sub>, V<sub>2</sub>B<sub>3</sub>) are inert to Al, anodically stable to 0.6–0.9 V and aluminophilic: the clearest testable prediction.</li>
+<li>Composition-only ML generalises to new systems but not new elements, and its uncertainty is not yet trustworthy, so ML does not rank substrates.</li>
+</ol></div>
+
+<p class="small center" style="margin-top:8mm">This guide was generated from the project repository. Sources: <span class="mono">docs/learning_guide/src/*.html</span>; rebuild with <span class="mono">bash docs/learning_guide/build.sh</span>.</p>

@@ -1,0 +1,262 @@
+
+<!-- ============================ PART III ============================ -->
+<h1 class="part">Part III<br>Machine learning and statistics</h1>
+<p class="partsub">Supervised regression, the features that turn a chemical formula into numbers, the three classical models, the validation and leakage controls that make the numbers trustworthy, the statistics used to say whether a difference is real, and the two deep-learning tools of the later phases: a graph neural network on compositions and machine-learned interatomic potentials for surfaces.</p>
+
+<!-- ============================ CHAPTER 10 ============================ -->
+<h2 class="ch" id="ch10"><span class="num">10</span>Machine-learning foundations</h2>
+<p class="lead">What ML is for in this project, what "learning a function" means, and the vocabulary (features, target, overfitting, metrics) used in every later chapter.</p>
+
+<h3>10.1 Why the project uses ML at all</h3>
+<p>For any material already in Materials Project the DFT energy is known, so an ML prediction adds nothing to the screen. ML matters for the <i>next</i> step: screening hypothetical compositions (for example new ternary borides) that have no DFT entry. Before trusting a model there, you must know how well it predicts chemistry it has not seen. Phase 1 measures that honestly. The target is MP <b>formation energy per atom</b>: not because it is the screening criterion, but because every entry has it (full coverage), which makes it an ideal benchmark.</p>
+<div class="box warn"><div class="t">Say this clearly in a viva</div><p>ML does not rank substrates in this project. The shortlist is pure DFT thermodynamics. ML is benchmarked to decide whether it could be trusted later.</p></div>
+
+<h3>10.2 Supervised regression</h3>
+<p>Given examples $(\mathbf x_i, y_i)$, where $\mathbf x_i$ is a vector of <b>features</b> describing material $i$ and $y_i$ is the <b>target</b> (its formation energy), find a function $f$ such that $f(\mathbf x) \approx y$ for <i>new</i> materials. Fitting $f$ on <b>training</b> data and measuring error on held-out <b>test</b> data estimates how it will do on new materials (its <b>generalisation</b>).</p>
+<ul>
+<li><b>Underfitting</b>: the model is too simple to capture the pattern (high bias).</li>
+<li><b>Overfitting</b>: the model memorises noise and quirks of the training set (high variance). Training error is low, test error high.</li>
+<li><b>Regularisation</b> penalises complexity to reduce overfitting; <b>hyperparameters</b> (penalty strength, tree depth, number of trees) are set before fitting and must be chosen without looking at the test data.</li>
+</ul>
+
+<h3>10.3 Metrics</h3>
+<p>With predictions $\hat y_i$ and mean $\bar y$:</p>
+$$ \text{MAE} = \frac1N\sum|y_i-\hat y_i|, \qquad \text{RMSE} = \sqrt{\frac1N\sum (y_i-\hat y_i)^2}, \qquad R^2 = 1-\frac{\sum (y_i-\hat y_i)^2}{\sum (y_i-\bar y)^2}. $$
+<ul>
+<li>MAE is in eV/atom and easy to read. RMSE punishes large errors more.</li>
+<li>$R^2 = 1$ is perfect; $0$ means no better than always predicting the mean; it can be negative. Because it divides by the spread of $y$, <b>$R^2$ depends on the dataset</b>: the same errors give a higher $R^2$ on a more varied target. That is why the project warns that its $R^2$ values are not comparable with an unfiltered study.</li>
+</ul>
+
+<h3>10.4 Turning a formula into numbers: features</h3>
+<p>A model needs a fixed-length vector for every material. The project uses <b>composition-only</b> features, computable from the formula alone:</p>
+<ul>
+<li><b>Magpie features</b> (Ward et al. 2016; computed with matminer's <span class="mono">ElementProperty.from_preset("magpie")</span>): for 22 elemental properties (atomic number, Mendeleev number, atomic weight, melting temperature, group, row, covalent radius, electronegativity, s/p/d/f valence and unfilled electrons, ground-state volume per atom, ground-state band gap, magnetic moment, space-group number), six statistics over the atoms in the formula: <i>mean, average deviation, minimum, maximum, range, mode</i>. 22 × 6 = 132 features, of which 127 vary in this dataset.</li>
+<li><b>n_elements</b>: the number of different elements.</li>
+</ul>
+<p>An optional <b>"full"</b> set adds density, volume per atom, band gap and number of sites. These come out of the same DFT relaxation that yields the formation energy, so for a truly new material you would need DFT to get them, and by then you would already know the answer. The full set is therefore <b>circular</b> for de-novo prediction. Both sets are run side by side to show what dropping the DFT features costs. On real data the answer is nothing (differences of −0.019 to 0.000 in grouped $R^2$).</p>
+
+<div class="box ex"><div class="t">Example: Magpie "mean Electronegativity" of TiB<sub>2</sub></div>
+<p>Pauling electronegativities are Ti 1.54 and B 2.04. Atomic fractions are 1/3 and 2/3. Mean = (1/3)(1.54) + (2/3)(2.04) = 1.87. Minimum = 1.54, maximum = 2.04, range = 0.50, mode = 2.04 (the most common element).</p></div>
+
+<!-- ============================ CHAPTER 11 ============================ -->
+<h2 class="ch" id="ch11"><span class="num">11</span>The three classical models</h2>
+<p class="lead">A regularised linear model and two tree ensembles. They fail in different ways, and comparing them is informative.</p>
+
+<h3>11.1 Ridge regression</h3>
+<p>A linear model $\hat y = \mathbf w\cdot\mathbf x + b$ fitted by minimising squared error plus an L2 penalty:</p>
+$$ \min_{\mathbf w}\ \sum_i (y_i - \mathbf w\cdot\mathbf x_i - b)^2 + \alpha \lVert \mathbf w\rVert^2 . $$
+<p>The penalty shrinks weights, which stabilises the fit when features are correlated (Magpie statistics are highly collinear). Features are standardised first (<span class="mono">StandardScaler</span>: zero mean, unit variance) so the penalty treats them equally. $\alpha$ is chosen from 33 values between $10^{-3}$ and $10^{5}$ by cross-validation (<span class="mono">RidgeCV</span>). A linear model extrapolates smoothly, which helps on unseen elements and hurts when the relationship is strongly non-linear.</p>
+
+<h3>11.2 Decision trees and random forests</h3>
+<p>A <b>regression tree</b> splits the data by asking yes/no questions on single features ("is minimum MeltingT &lt; 1200 K?"), choosing at each step the split that most reduces the variance of the target. Each leaf predicts the mean of its training points. Trees capture non-linearities and interactions, but a single tree overfits.</p>
+<p>A <b>random forest</b> (Breiman 2001) averages many trees, each trained on a bootstrap sample of the rows and considering random subsets of features at each split. Averaging decorrelated trees cuts variance. Project settings: 400 trees, minimum 2 samples per leaf. The spread of the individual trees' predictions (<span class="mono">rf_std</span>) is a cheap uncertainty proxy.</p>
+
+<h3>11.3 Gradient boosting and XGBoost</h3>
+<p>Boosting builds trees <i>sequentially</i>: each new shallow tree fits the residual errors of the ensemble so far, and its contribution is scaled down by a learning rate. XGBoost (Chen &amp; Guestrin 2016) is a fast, regularised implementation. Project settings: 600 trees, learning rate 0.05, depth 6, 80% row and column subsampling, histogram tree method.</p>
+
+<table>
+<tr><th>Model</th><th>Strengths</th><th>Weaknesses</th></tr>
+<tr><td>Ridge</td><td>simple, smooth extrapolation, interpretable weights</td><td>misses non-linearity; needs scaling and a well-chosen α</td></tr>
+<tr><td>Random forest</td><td>robust, little tuning, non-linear</td><td>piecewise-constant: cannot predict outside the range of training targets; extrapolates poorly to new elements</td></tr>
+<tr><td>XGBoost</td><td>often the most accurate on tabular data</td><td>more hyperparameters; same extrapolation limit as any tree model</td></tr>
+</table>
+
+<div class="box key"><div class="t">Key idea: trees cannot extrapolate</div>
+<p>A tree prediction is always an average of training targets. If a held-out element gives feature values outside anything seen in training, a tree simply files it with the nearest leaf. This is one reason the tree models drop to $R^2 \approx 0.63$ on leave-one-element-out while Ridge keeps a higher point estimate (0.75), although the SEs do not resolve the difference.</p></div>
+
+<!-- ============================ CHAPTER 12 ============================ -->
+<h2 class="ch" id="ch12"><span class="num">12</span>Validation done honestly</h2>
+<p class="lead">The most important ML chapter. A model can look excellent on a random split and be useless on new chemistry. This chapter explains why, and the controls the project uses: grouped cross-validation, nested tuning, and a leakage audit run before any model is fitted.</p>
+
+<h3>12.1 Cross-validation</h3>
+<p>Instead of one train/test split, <b>k-fold cross-validation</b> splits the data into k parts, trains on k−1 and tests on the remaining one, k times. Every row is predicted exactly once by a model that never saw it; these <b>out-of-fold (OOF)</b> predictions are scored together.</p>
+
+<h3>12.2 Why random splits are optimistic for materials</h3>
+<p>Materials datasets come in families: many polymorphs of one formula, many compounds in one chemical system (Ti–O has dozens of entries). In a random split, close relatives of every test material are in the training set, so the model can score well by recognising the family rather than learning chemistry. The honest test holds out <b>whole groups</b>.</p>
+
+<figure>
+<svg viewBox="0 0 650 200" width="96%">
+ <g font-size="10">
+ <text x="10" y="18" font-weight="700">Random 5-fold</text>
+ <text x="230" y="18" font-weight="700">Leave-one-system-out (LOGO)</text>
+ <text x="455" y="18" font-weight="700">Leave-one-element-out</text>
+ </g>
+ <!-- random -->
+ <g>
+  <g fill="#c9d9ef"><rect x="10" y="30" width="190" height="150" rx="4"/></g>
+  <g fill="#eb6834">
+   <circle cx="30" cy="50" r="5"/><circle cx="95" cy="70" r="5"/><circle cx="160" cy="55" r="5"/><circle cx="60" cy="120" r="5"/><circle cx="130" cy="140" r="5"/><circle cx="180" cy="110" r="5"/><circle cx="40" cy="165" r="5"/>
+  </g>
+  <g fill="#1c5cab"><circle cx="45" cy="55" r="5"/><circle cx="110" cy="80" r="5"/><circle cx="150" cy="70" r="5"/><circle cx="75" cy="125" r="5"/><circle cx="120" cy="150" r="5"/><circle cx="170" cy="125" r="5"/><circle cx="55" cy="160" r="5"/><circle cx="35" cy="95" r="5"/><circle cx="185" cy="160" r="5"/><circle cx="100" cy="100" r="5"/></g>
+ </g>
+ <!-- LOGO -->
+ <g>
+  <rect x="230" y="30" width="60" height="70" rx="4" fill="#fde7d4" stroke="#eb6834"/><text x="260" y="68" text-anchor="middle" font-size="9.5">N–Ti</text>
+  <rect x="300" y="30" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="330" y="68" text-anchor="middle" font-size="9.5">C–Ti</text>
+  <rect x="370" y="30" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="400" y="68" text-anchor="middle" font-size="9.5">Ti</text>
+  <rect x="230" y="110" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="260" y="148" text-anchor="middle" font-size="9.5">N–V</text>
+  <rect x="300" y="110" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="330" y="148" text-anchor="middle" font-size="9.5">B–W</text>
+  <rect x="370" y="110" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="400" y="148" text-anchor="middle" font-size="9.5">O–Mo</text>
+ </g>
+ <!-- LOEO -->
+ <g>
+  <rect x="455" y="30" width="60" height="70" rx="4" fill="#fde7d4" stroke="#eb6834"/><text x="485" y="68" text-anchor="middle" font-size="9.5">N–Ti</text>
+  <rect x="525" y="30" width="60" height="70" rx="4" fill="#fde7d4" stroke="#eb6834"/><text x="555" y="68" text-anchor="middle" font-size="9.5">C–Ti</text>
+  <rect x="595" y="30" width="50" height="70" rx="4" fill="#fde7d4" stroke="#eb6834"/><text x="620" y="68" text-anchor="middle" font-size="9.5">Ti</text>
+  <rect x="455" y="110" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="485" y="148" text-anchor="middle" font-size="9.5">N–V</text>
+  <rect x="525" y="110" width="60" height="70" rx="4" fill="#c9d9ef"/><text x="555" y="148" text-anchor="middle" font-size="9.5">B–W</text>
+  <rect x="595" y="110" width="50" height="70" rx="4" fill="#c9d9ef"/><text x="620" y="148" text-anchor="middle" font-size="9.5">O–Mo</text>
+ </g>
+</svg>
+<figcaption>Figure 12.1. Orange = test, blue = train. Random splits scatter test rows among their relatives. LOGO holds out one chemical system (here N–Ti) but still trains on Ti and C–Ti. Leave-one-element-out holds out <i>every</i> system containing Ti, so Ti itself is never seen.</figcaption>
+</figure>
+
+<ul>
+<li><b>Random 5-fold</b> (<span class="mono">KFold</span>, shuffled, seed 42): the optimistic baseline.</li>
+<li><b>Leave-one-group-out by chemical system</b> (<span class="mono">LeaveOneGroupOut</span>, 76 folds): the headline. Tests generalisation to an unseen chemical <i>system</i>.</li>
+<li><b>Leave-one-element-out</b> (23 folds): every system containing a given element is held out together. A binary such as N–Ti is held out twice (in the N fold and the Ti fold) and its two predictions are averaged. Tests generalisation to an unseen <i>element</i>, which is much harder.</li>
+</ul>
+<p>The gap between random and grouped scores is the honest measure of how much a model memorises families. The idea of holding out whole chemical clusters is standard in materials ML (e.g. "leave-one-cluster-out" CV, Meredig et al. 2018).</p>
+
+<h3>12.3 Tuning without peeking: nested cross-validation</h3>
+<p>Ridge's α must be chosen using training data only. Inside each grouped outer fold, α is picked by an <b>inner</b> <span class="mono">GroupKFold</span> on the training systems. The code documents why this matters: tuning α by plain leave-one-out let group-proxy features memorise families, chose a tiny α, and the model then extrapolated wildly on held-out chemistry (an $R^2$ of −1000 on one fold, predictions of ~28 eV/atom).</p>
+
+<h3>12.4 Target leakage and the audit</h3>
+<p><b>Leakage</b> means a feature contains information about the target that would not be available at prediction time. It produces excellent but meaningless scores. The classic trap here is <span class="mono">energy_above_hull</span>: it is computed from formation energies, and for every elemental entry $E_{\text{hull}} = \Delta E_f$ exactly (the elemental hull is at 0). The project excludes it from all feature sets, and keeps it only as a filter.</p>
+<p>Before any model is fitted, <span class="mono">audit_leakage()</span> tests every column three ways:</p>
+<table>
+<tr><th>Check</th><th>What it measures</th><th>Action</th></tr>
+<tr><td>exact</td><td>share of rows where column = target (ignoring rows where both are 0)</td><td>&gt; 1%: <b>halt</b> (leak)</td></tr>
+<tr><td>solo_R2</td><td>grouped-split $R^2$ of a small forest using that column alone</td><td>&gt; 0.8: flag for manual review</td></tr>
+<tr><td>grp_const</td><td>share of chemical systems in which the column never varies</td><td>≥ 95%: "group proxy" (a system label)</td></tr>
+</table>
+<p>Result on the real data: 0 identity leaks, 0 single-feature flags, 64 group proxies (mostly Magpie min/max/range statistics, which are constant within a binary system), 67 clean columns. <span class="mono">energy_above_hull</span> was caught (identical to the target on 8.9% of rows, the elemental entries) and excluded. Group proxies are not leaks, but they let a <i>random</i> split memorise families, one more reason to read the grouped scores.</p>
+
+<h3>12.5 Data cleaning fixed in advance</h3>
+<p>MP contains a few absurd structures (elemental Ta at +5.1 eV/atom above the hull, Ta<sub>11</sub>O<sub>2</sub> at +9.0). Under a squared-error metric a handful of these dominate $R^2$. Rows with $E_{\text{hull}} &gt; 1$ eV/atom were dropped by a rule fixed before scoring: 87 of 1,653 entries, leaving <b>1,566 entries in 76 chemical systems</b> (nitrides, carbides, borides, oxides, silicides, phosphides, sulfides, elements).</p>
+
+<h3>12.6 Pooled versus system-balanced scores</h3>
+<p>Oxides are 44% of the rows (V–O alone about 13%). A <b>pooled</b> score lets big systems dominate. A <b>balanced</b> score counts each of the 76 systems equally: MAE and RMSE are averaged per system; $R^2$ is computed with each row weighted by 1/(rows in its system). (A plain average of per-system $R^2$ is unusable: a system whose polymorphs span 0.01 eV/atom, like Ag, gives a hugely negative $R^2$ for any ordinary error.) The project reports both and checks that they agree.</p>
+
+<!-- ============================ CHAPTER 13 ============================ -->
+<h2 class="ch" id="ch13"><span class="num">13</span>Uncertainty, statistics and interpretation</h2>
+<p class="lead">A number without an error bar cannot support a conclusion. This chapter covers the group bootstrap, paired differences, Spearman correlation, permutation importance and the applicability domain.</p>
+
+<h3>13.1 Standard errors from the bootstrap</h3>
+<p>The <b>bootstrap</b> estimates how much a statistic would vary if the data were collected again: resample the data with replacement many times, recompute the statistic each time, and take the standard deviation of those values as its <b>standard error (SE)</b>. Because rows within a chemical system are not independent, the project resamples <b>whole chemical systems</b> (a <i>group bootstrap</i>): 1,000 draws of 76 systems with replacement, seed 42. A system drawn twice counts as two separate systems.</p>
+
+<h3>13.2 Paired differences</h3>
+<p>To compare two models, the same bootstrap draws are used for both, and the SE of their <i>difference</i> is computed draw by draw. Because the two models' errors are correlated, a paired SE is much smaller than combining two separate SEs, so real differences can be detected. Rule of thumb used in the project: a difference larger than about 2 SE is treated as real; otherwise it is reported as not resolved.</p>
+<div class="box ex"><div class="t">Example from the results</div>
+<p>Random forest: random-split $R^2$ 0.966, grouped 0.931. Gap 0.035 ± 0.015 (paired), about 2.3 SE: modest but real. Pooled minus balanced grouped $R^2$: 0.011 ± 0.019, well under 2 SE: the oxide share does not distort the headline.</p></div>
+
+<h3>13.3 Spearman rank correlation</h3>
+<p>Spearman's ρ is the Pearson correlation of the <i>ranks</i>. It asks "when one goes up, does the other tend to go up?" without assuming a straight line, and is robust to outliers. The project uses it (i) to compare computed and measured onsets (ρ = 0.74, but with n = 4 this shows consistency, not significance) and (ii) to test whether an uncertainty proxy ranks the actual errors.</p>
+
+<h3>13.4 Permutation importance</h3>
+<p>Shuffle one feature's values in the test data and measure how much the score drops: a big drop means the model relied on it. The project computes it on held-out chemical systems (5-fold <span class="mono">GroupKFold</span>, 5 shuffles per feature). For the trees the top features are melting-temperature statistics (minimum and mode MeltingT), Mendeleev-number range and NUnfilled spread; for Ridge, elemental band-gap and electronegativity statistics. <b>Caveat</b>: collinear features share credit, so a feature with a near-twin can score near zero even if its information matters. Read importances as families of descriptors, not single causes.</p>
+
+<h3>13.5 Applicability domain and uncertainty proxies</h3>
+<p>The <b>applicability domain</b> (AD) is the region of feature space where a model has enough nearby training data to be trusted. The project measures it in <span class="mono">adib_ml_domain.py</span>:</p>
+<ul>
+<li>Standardise the 128 composition features. For each composition, compute the mean Euclidean distance to its 5 nearest training compositions <i>from other chemical systems</i> (kNN distance).</li>
+<li>Threshold: the 95th percentile of the same distance computed for the training compositions themselves. Below it = "in domain".</li>
+</ul>
+<p>It then tests three uncertainty proxies on an <b>external test set</b>: the 128 transition-metal aluminide entries, a family absent from training. A useful proxy should correlate with the absolute error. Results: kNN distance ρ = −0.13, random-forest tree spread ρ = 0.02, model disagreement ρ = 0.18. <b>None works</b>, and the out-of-domain aluminides were not even worse (RF MAE 0.12 vs 0.17 eV/atom in-domain). The project concludes that a working uncertainty method is needed before ML can be used on hypothetical compositions, and proposes <b>conformal prediction</b> calibrated on the grouped folds (a method that turns held-out residuals into prediction intervals with guaranteed coverage under exchangeability).</p>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Why must the bootstrap resample chemical systems rather than rows?</li>
+<li>Why can a paired SE be much smaller than the SEs of the two models separately?</li>
+<li>What is calibration, and how would you test whether a model's σ is calibrated? (Hint: fraction of errors within 1σ and 2σ.)</li></ol></div>
+
+<!-- ============================ CHAPTER 14 ============================ -->
+<h2 class="ch" id="ch14"><span class="num">14</span>Graph neural networks on compositions (Phase 1b)</h2>
+<p class="lead">After the mid-semester review the project asked whether deep learning closes either gap left by the classical models: unseen elements, and uncertainty that tracks error. Code: <span class="mono">adib_gnn.py</span> (branch <span class="mono">phase1b-gnn</span>).</p>
+
+<h3>14.1 Neural networks in five sentences</h3>
+<p>A neural network is a stack of layers, each a linear map followed by a non-linear activation function, so the whole is a flexible non-linear function with many parameters. It is trained by gradient descent: compute a loss on a batch of data, get the gradient of the loss with respect to every parameter by back-propagation, and step downhill. Adaptive optimisers such as Adam/AdamW scale the steps per parameter; weight decay is an L2-like regulariser. A <b>multilayer perceptron (MLP)</b> is just stacked dense layers. <b>Layer normalisation</b> rescales activations to stabilise training.</p>
+
+<h3>14.2 A composition as a graph (Roost)</h3>
+<p>Goodall &amp; Lee (2020) proposed "Roost": treat a formula as a fully connected graph whose nodes are its elements, each weighted by its atomic fraction $w_i$. Each node $i$ has a feature vector $h_i$. In each <b>message-passing</b> layer every node collects messages from all other nodes, weighted by an attention score that also accounts for stoichiometry:</p>
+$$ a^{(k)}_{ij} = \frac{w_j\, e^{g^{(k)}(h_i,h_j)}}{\sum_l w_l\, e^{g^{(k)}(h_i,h_l)}}, \qquad h_i \leftarrow \mathrm{LN}\Big(h_i + \tfrac13\sum_{k=1}^{3}\sum_j a^{(k)}_{ij}\, m^{(k)}(h_i,h_j)\Big), $$
+<p>with $g$ and $m$ small MLPs and three attention heads. After three layers, a fraction-weighted attention pooling gives one vector per composition, and an output network predicts a mean $\mu$ and a log-variance $\log\sigma^2$.</p>
+
+<figure>
+<svg viewBox="0 0 600 150" width="80%">
+ <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b3fa6"/></marker></defs>
+ <circle cx="80" cy="75" r="30" fill="#e3eefc" stroke="#1c5cab" stroke-width="1.6"/><text x="80" y="72" text-anchor="middle" font-size="13" font-weight="700">Ti</text><text x="80" y="88" text-anchor="middle" font-size="9.5">w = 1/3</text>
+ <circle cx="240" cy="75" r="40" fill="#e3eefc" stroke="#1c5cab" stroke-width="1.6"/><text x="240" y="72" text-anchor="middle" font-size="13" font-weight="700">B</text><text x="240" y="88" text-anchor="middle" font-size="9.5">w = 2/3</text>
+ <path d="M112 66 Q160 45 200 62" stroke="#5b3fa6" fill="none" stroke-width="1.5" marker-end="url(#a8)"/>
+ <path d="M200 90 Q160 105 112 86" stroke="#5b3fa6" fill="none" stroke-width="1.5" marker-end="url(#a8)"/>
+ <text x="160" y="35" text-anchor="middle" font-size="9.5" fill="#5b3fa6">messages</text>
+ <g font-size="10">
+ <rect x="320" y="30" width="120" height="30" rx="4" fill="#f1edfa" stroke="#5b3fa6"/><text x="380" y="49" text-anchor="middle">3 × message passing</text>
+ <rect x="320" y="90" width="120" height="30" rx="4" fill="#f1edfa" stroke="#5b3fa6"/><text x="380" y="109" text-anchor="middle">weighted pooling</text>
+ <rect x="470" y="60" width="120" height="30" rx="4" fill="#16181d"/><text x="530" y="79" text-anchor="middle" fill="#fff">μ, log σ² of ΔE_f</text>
+ </g>
+ <path d="M380 60 V88" stroke="#5b3fa6" marker-end="url(#a8)"/><path d="M440 105 L468 82" stroke="#5b3fa6" marker-end="url(#a8)"/>
+</svg>
+<figcaption>Figure 14.1. TiB<sub>2</sub> as a two-node graph. Node features are either 21 physical element properties or a learned per-element embedding.</figcaption>
+</figure>
+
+<h3>14.3 Physical versus one-hot node features</h3>
+<ul>
+<li><b>Physical</b>: each element is described by 21 standardised properties from pymatgen (atomic number, Mendeleev number, mass, row, group, block, electronegativity, radii, melting point, ionisation energy, electron affinity, molar volume, valence electron counts…). A held-out element still gets a meaningful description.</li>
+<li><b>One-hot</b> (the usual Roost choice): a learned vector per element. A held-out element's vector is never trained, so this version <i>should</i> fail on unseen elements. It is an ablation: a deliberate test of why something works.</li>
+</ul>
+
+<h3>14.4 Predicting uncertainty: β-NLL and deep ensembles</h3>
+<p>Polymorphs share one formula but have different energies, so the target is genuinely noisy given only the composition. The network therefore predicts a Gaussian $\mathcal N(\mu,\sigma^2)$ and is trained (after an MSE warm-up) on the <b>β-NLL</b> loss (Seitzer et al. 2022, β = 0.5), a negative log-likelihood re-weighted so that hard points are not simply ignored by inflating σ:</p>
+$$ \mathcal L = \lfloor\sigma^2\rfloor^{\beta}\Big[\tfrac12\log\sigma^2 + \frac{(y-\mu)^2}{2\sigma^2}\Big] \quad(\lfloor\cdot\rfloor = \text{no gradient}). $$
+<p>A <b>deep ensemble</b> (Lakshminarayanan et al. 2017) trains 5 independently initialised networks per fold. The predictive variance has two parts:</p>
+$$ \sigma^2_{\text{pred}} = \underbrace{\tfrac15\textstyle\sum_k\sigma_k^2}_{\text{aleatoric: noise in the data}} + \underbrace{\operatorname{Var}_k\mu_k}_{\text{epistemic: members disagree away from data}} . $$
+<p>Training 1,050 networks (2 versions × [25 random + 380 LOSO + 115 LOEO + 5 aluminide]) was made feasible on a 4 GB laptop GPU by training all members of all folds at once with <span class="mono">torch.func.vmap</span>. Every fold, seed and bootstrap draw is identical to Phase 1, so all comparisons with the random forest are paired. As a check, the new code reproduces the Phase 1 random-forest scores exactly.</p>
+
+<!-- ============================ CHAPTER 15 ============================ -->
+<h2 class="ch" id="ch15"><span class="num">15</span>Interatomic potentials and surfaces (Phase 2)</h2>
+<p class="lead">The third substrate requirement, Al nucleation and wetting, is a surface property, and the bulk thermodynamics of Ch 9 cannot see it. Without access to DFT on a supercomputer, the project pre-screens it with universal machine-learned interatomic potentials. Code: <span class="mono">adib_surface.py</span>; protocol: <span class="mono">docs/phase2_protocol.md</span>.</p>
+
+<h3>15.1 Potential energy surfaces and interatomic potentials</h3>
+<p>For a fixed set of atoms, the energy as a function of all atomic positions is the <b>potential energy surface</b>; forces are its negative gradient. DFT computes it accurately but slowly (cost grows roughly as the cube of the number of electrons). Classical potentials are fast but specific to one chemistry. <b>Machine-learned interatomic potentials (MLIPs)</b> learn energy and forces from DFT data and evaluate them thousands of times faster than DFT.</p>
+<p><b>MACE</b> (Batatia et al. 2022) is an <i>equivariant</i> message-passing neural network: atoms are nodes, neighbours within a cut-off are edges, and the learned features rotate correctly with the structure, which gives physically consistent forces. <b>MACE-MP-0</b> is a "universal" MACE trained on Materials Project relaxation trajectories (about 1.5 million structures across the periodic table). <b>MACE-MPA-0</b> is trained on a larger dataset. Using both is a built-in replicate: a conclusion is drawn only if two independently trained models agree.</p>
+
+<h3>15.2 Surfaces, slabs and surface energy</h3>
+<ul>
+<li>A surface is labelled by its <b>Miller indices</b> (hkl), e.g. Al(111). The project considers every distinct facet with maximum index 1, and every <b>termination</b> (which atomic layer ends the slab).</li>
+<li>A <b>slab</b> model is a few-nm thick periodic sheet with vacuum above and below (≥ 10 Å slab, 15 Å vacuum), made with pymatgen's <span class="mono">SlabGenerator</span> and relaxed at fixed cell (BFGS optimiser, forces &lt; 0.05 eV/Å).</li>
+<li><b>Surface energy</b> of an element: $\gamma = (E_{\text{slab}} - N\varepsilon_{\text{bulk}})/2A$ (two faces of area $A$).</li>
+<li>For a compound M<sub>x</sub>X<sub>y</sub> a slab may be off-stoichiometric, so $\gamma$ depends on the chemical potential of X:
+$$\gamma(\Delta\mu_X) = \frac{E_{\text{slab}} - \tfrac{N_M}{x}E_{\text{fu}} - \Gamma_X(\mu^{\text{ref}}_X + \Delta\mu_X)}{2A}, \quad \Gamma_X = N_X - \tfrac{y}{x}N_M,$$
+with $\Delta\mu_X$ between $\Delta H_f/y$ (metal-rich) and 0 (X-rich). The primary value uses the midpoint; both limits are kept as sensitivity.</li>
+<li>The <b>Wulff construction</b> gives a crystal's equilibrium shape from its facet energies; the Wulff-weighted average $\gamma$ is what MP reports and what the validation compares against.</li>
+</ul>
+
+<h3>15.3 The aluminophilicity descriptor</h3>
+<p>On each substrate's lowest-energy surface (enlarged to ≥ 8 Å in-plane), a single Al atom is placed 2 Å above every distinct on-top, bridge and hollow site and relaxed with the bottom half of the slab fixed. The adsorption energy is referenced to bulk Al:</p>
+$$ E_{\text{ads}} = E(\text{slab+Al}) - E(\text{slab}) - \varepsilon_{\text{Al,bulk}}, \qquad \Delta E_{\text{Al}} = E_{\text{ads}}(\text{substrate}) - E_{\text{ads}}(\text{Al on Al(111)}). $$
+<p>$\Delta E_{\text{Al}}&lt;0$: an Al atom prefers the substrate surface to an aluminium surface, which favours wetting and 2D (layer) nucleation, called <b>aluminophilic</b>, the analogue of the "lithiophilicity" used to choose hosts for anode-free Li metal batteries. $\Delta E_{\text{Al}}&gt;0$ favours 3D islands (<b>aluminophobic</b>).</p>
+
+<figure>
+<svg viewBox="0 0 560 150" width="72%">
+ <rect x="30" y="20" width="500" height="40" fill="#f4f5f7"/><text x="280" y="44" text-anchor="middle" font-size="10" fill="#7a7f89">vacuum (15 Å)</text>
+ <g fill="#9aa0aa"><circle cx="60" cy="80" r="11"/><circle cx="110" cy="80" r="11"/><circle cx="160" cy="80" r="11"/><circle cx="210" cy="80" r="11"/><circle cx="260" cy="80" r="11"/><circle cx="310" cy="80" r="11"/><circle cx="360" cy="80" r="11"/><circle cx="410" cy="80" r="11"/><circle cx="460" cy="80" r="11"/><circle cx="510" cy="80" r="11"/></g>
+ <g fill="#c9cdd4"><circle cx="85" cy="100" r="11"/><circle cx="135" cy="100" r="11"/><circle cx="185" cy="100" r="11"/><circle cx="235" cy="100" r="11"/><circle cx="285" cy="100" r="11"/><circle cx="335" cy="100" r="11"/><circle cx="385" cy="100" r="11"/><circle cx="435" cy="100" r="11"/><circle cx="485" cy="100" r="11"/></g>
+ <g fill="#dfe2e6"><circle cx="60" cy="120" r="11"/><circle cx="110" cy="120" r="11"/><circle cx="160" cy="120" r="11"/><circle cx="210" cy="120" r="11"/><circle cx="260" cy="120" r="11"/><circle cx="310" cy="120" r="11"/><circle cx="360" cy="120" r="11"/><circle cx="410" cy="120" r="11"/><circle cx="460" cy="120" r="11"/><circle cx="510" cy="120" r="11"/></g>
+ <circle cx="235" cy="60" r="10" fill="#1c5cab"/><text x="235" y="64" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">Al</text>
+ <text x="262" y="58" font-size="9.5" fill="#1c5cab">hollow site</text>
+ <circle cx="410" cy="57" r="10" fill="none" stroke="#1c5cab" stroke-dasharray="2 2"/><text x="425" y="52" font-size="9.5" fill="#4a4f59">on-top</text>
+ <circle cx="135" cy="60" r="10" fill="none" stroke="#1c5cab" stroke-dasharray="2 2"/><text x="85" y="45" font-size="9.5" fill="#4a4f59">bridge</text>
+ <text x="545" y="125" font-size="9" fill="#7a7f89" transform="rotate(-90 545 105)">fixed</text>
+</svg>
+<figcaption>Figure 15.1. Al adatom on a relaxed slab. All high-symmetry sites are tried; the lowest $E_{\text{ads}}$ is kept.</figcaption>
+</figure>
+
+<h3>15.4 Decision rules and validation, fixed before any result</h3>
+<ul>
+<li><b>Aluminophilic</b> only if $\Delta E_{\text{Al}} \le -0.10$ eV in <i>both</i> potentials; <b>aluminophobic</b> if ≥ +0.10 eV in both; otherwise <b>indeterminate</b>.</li>
+<li><b>V1</b>: surface energies of 17 elements against MP DFT values (Spearman ρ ≥ 0.8 required, or all surface results are flagged unreliable).</li>
+<li><b>V2</b>: expectations: Cu and Ni (strong Al-intermetallic formers) should be aluminophilic; graphite (poorly wetted by Al) aluminophobic.</li>
+<li><b>V3</b>: agreement between the two potentials.</li>
+</ul>
+<div class="box warn"><div class="t">What this is not</div>
+<p>Not DFT. Vacuum surfaces at 0 K, no electrolyte, no adsorbed AlCl<sub>4</sub><sup>−</sup>/[EMIm]<sup>+</sup>, no dispersion correction, no kinetics. Adatom binding is a proxy for nucleation affinity, not a nucleation overpotential. Results are knowledge type C (inferred) and do not change the DFT-based shortlist.</p></div>

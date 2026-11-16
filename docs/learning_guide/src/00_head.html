@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ADIB Substrate Screening: Learning Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --ink:#16181d; --ink2:#4a4f59; --muted:#7a7f89; --rule:#d9dce2;
+  --accent:#1c5cab; --accent-soft:#eaf1fb; --amber:#b45f06; --amber-soft:#fdf3e6;
+  --green:#137a52; --green-soft:#e8f6ef; --red:#a8322a; --red-soft:#fbeceb;
+  --violet:#5b3fa6; --violet-soft:#f1edfa; --code-bg:#f5f6f8;
+}
+@page{ size:A4; margin:19mm 18mm 20mm 18mm;
+  @bottom-center{ content:counter(page); font-family:Inter,Segoe UI,sans-serif; font-size:8.5pt; color:#7a7f89; }
+  @top-right{ content:"ADIB substrate screening · learning guide"; font-family:Inter,Segoe UI,sans-serif; font-size:7.5pt; color:#9aa0aa; }
+}
+@page :first{ @bottom-center{content:none} @top-right{content:none} }
+html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body{ font-family:"Source Serif 4",Georgia,serif; font-size:10.4pt; line-height:1.5; color:var(--ink); background:#fff; margin:0; }
+h1,h2,h3,h4,.sans{ font-family:Inter,"Segoe UI",sans-serif; }
+h1.part{ break-before:page; font-size:26pt; font-weight:800; color:var(--accent); margin:60mm 0 4mm; letter-spacing:-.5px; }
+p.partsub{ font-family:Inter,sans-serif; color:var(--ink2); font-size:11pt; max-width:140mm; }
+h2.ch{ break-before:page; font-size:18pt; font-weight:800; margin:0 0 3mm; letter-spacing:-.3px; color:var(--ink); }
+h2.ch .num{ color:var(--accent); margin-right:3mm; }
+p.lead{ font-size:11pt; color:var(--ink2); border-bottom:1px solid var(--rule); padding-bottom:3mm; margin-bottom:5mm; font-style:italic; }
+h3{ font-size:12.2pt; font-weight:700; margin:6mm 0 2mm; color:var(--ink); break-after:avoid; }
+h4{ font-size:10.6pt; font-weight:700; margin:4mm 0 1.5mm; color:var(--ink2); break-after:avoid; }
+p{ margin:0 0 2.6mm; text-align:justify; hyphens:auto; }
+ul,ol{ margin:0 0 3mm; padding-left:6mm; }
+li{ margin-bottom:1.2mm; }
+a{ color:var(--accent); text-decoration:none; }
+code,.mono{ font-family:"JetBrains Mono",Consolas,monospace; font-size:8.6pt; background:var(--code-bg); padding:0 1mm; border-radius:2px; }
+pre{ font-family:"JetBrains Mono",Consolas,monospace; font-size:8.1pt; line-height:1.42; background:var(--code-bg); border:1px solid #e3e5ea; border-radius:4px; padding:3mm 3.5mm; white-space:pre-wrap; break-inside:avoid; margin:2mm 0 4mm; }
+pre code{ background:none; padding:0; font-size:inherit; }
+.c{ color:#6a7180; } .k{ color:#1c5cab; font-weight:600; }
+table{ border-collapse:collapse; width:100%; margin:2mm 0 4.5mm; font-size:9pt; break-inside:avoid; font-family:Inter,"Segoe UI",sans-serif; }
+th{ text-align:left; font-weight:700; border-bottom:1.4px solid var(--ink); padding:1.6mm 2mm; vertical-align:bottom; }
+td{ border-bottom:1px solid var(--rule); padding:1.4mm 2mm; vertical-align:top; }
+td.n,th.n{ text-align:right; font-variant-numeric:tabular-nums; }
+caption{ caption-side:bottom; text-align:left; font-size:8.6pt; color:var(--ink2); padding-top:1.5mm; font-family:"Source Serif 4",serif; font-style:italic; }
+figure{ margin:3mm 0 5mm; text-align:center; break-inside:avoid; }
+figure img{ max-width:100%; }
+figcaption{ font-size:8.8pt; color:var(--ink2); text-align:left; margin-top:1.5mm; font-style:italic; }
+.box{ border-left:3.5px solid var(--accent); background:var(--accent-soft); padding:2.6mm 3.5mm; margin:3mm 0 4mm; break-inside:avoid; border-radius:0 4px 4px 0; }
+.box > .t{ font-family:Inter,sans-serif; font-weight:700; font-size:8.6pt; text-transform:uppercase; letter-spacing:.6px; color:var(--accent); margin-bottom:1mm; }
+.box p:last-child,.box ul:last-child,.box ol:last-child{ margin-bottom:0; }
+.box.key{ }
+.box.proj{ border-color:var(--green); background:var(--green-soft); } .box.proj > .t{ color:var(--green); }
+.box.warn{ border-color:var(--amber); background:var(--amber-soft); } .box.warn > .t{ color:var(--amber); }
+.box.check{ border-color:var(--violet); background:var(--violet-soft); } .box.check > .t{ color:var(--violet); }
+.box.ex{ border-color:#58606c; background:#f4f5f7; } .box.ex > .t{ color:#3b414b; }
+.katex{ font-size:1.04em; }
+.katex-display{ margin:2.5mm 0 3.5mm; }
+.two{ display:grid; grid-template-columns:1fr 1fr; gap:5mm; }
+.small{ font-size:9pt; color:var(--ink2); }
+.center{ text-align:center; }
+svg text{ font-family:Inter,"Segoe UI",sans-serif; }
+/* cover */
+.cover{ height:255mm; display:flex; flex-direction:column; justify-content:space-between; }
+.cover .top{ font-family:Inter,sans-serif; color:var(--ink2); font-size:10pt; letter-spacing:.5px; }
+.cover h1{ font-family:Inter,sans-serif; font-size:30pt; line-height:1.12; font-weight:800; letter-spacing:-.8px; margin:0 0 6mm; color:var(--ink); }
+.cover .sub{ font-family:Inter,sans-serif; font-size:13pt; color:var(--accent); font-weight:600; margin-bottom:10mm; }
+.cover .blurb{ font-size:11pt; color:var(--ink2); max-width:150mm; }
+.cover .meta{ font-family:Inter,sans-serif; font-size:9.5pt; color:var(--ink2); border-top:1px solid var(--rule); padding-top:4mm; line-height:1.7; }
+/* toc */
+.toc{ font-family:Inter,sans-serif; font-size:9.6pt; columns:2; column-gap:9mm; }
+.toc .p{ font-weight:800; color:var(--accent); margin:3.5mm 0 1mm; break-after:avoid; font-size:9pt; text-transform:uppercase; letter-spacing:.5px; }
+.toc a{ display:block; color:var(--ink); padding:.7mm 0; border-bottom:1px dotted #e1e3e8; }
+.toc a span{ color:var(--accent); font-weight:700; display:inline-block; width:8mm; }
+.qa h4{ color:var(--ink); margin-top:4mm; }
+.qa p{ margin-left:4mm; }
+dl.gl{ margin:0; columns:2; column-gap:8mm; font-size:9.3pt; }
+dl.gl dt{ font-family:Inter,sans-serif; font-weight:700; font-size:9pt; margin-top:2mm; break-after:avoid; }
+dl.gl dd{ margin:0 0 1mm 0; break-inside:avoid; text-align:left; }
+.pill{ font-family:Inter,sans-serif; font-size:7.5pt; font-weight:700; padding:.3mm 1.6mm; border-radius:8px; background:#e9ebef; color:var(--ink2); white-space:nowrap; }
+.pill.a{ background:#e3eefc; color:#1c5cab; } .pill.b{ background:#fdf0de; color:#9a5304; } .pill.c{ background:#ebe6f8; color:#5b3fa6; }
+.nobreak{ break-inside:avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="top">B.Tech Project (CLD 411) · Chemical Engineering · IIT Delhi</div>
+  <div>
+    <h1>Substrates for Aluminium Plating in Anode-Free Aluminium Dual-Ion Batteries</h1>
+    <div class="sub">The complete learning guide: every concept, tool and result behind the project</div>
+    <p class="blurb">This guide explains, from first principles, everything you need to understand, defend and extend the project: the battery chemistry, the electrochemistry, the thermodynamics and DFT behind Materials Project data, the grand-potential stability window that is the project's core descriptor, the machine learning and statistics used to test it honestly, the graph neural network and machine-learned interatomic potentials of the later phases, and a file-by-file tour of the code. It ends with viva questions and model answers, a glossary and a learning plan.</p>
+  </div>
+  <div class="meta">
+    Student: Uday Pratap Singh (2023CH11201) &nbsp;·&nbsp; Supervisor: Prof. Anil Verma<br>
+    Repository: <span class="mono">adib-substrate-screening</span> (Phase 1 on <span class="mono">main</span>; Phase 1b GNN and Phase 2 surface pre-screen on <span class="mono">phase1b-gnn</span>)<br>
+    Guide compiled 16 November 2026. Every number quoted comes from the project's own result files.
+  </div>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<h2 class="ch" id="toc">Contents</h2>
+<div class="toc">
+  <div class="p">Start here</div>
+  <a href="#ch0"><span>0</span>How to use this guide, and the project on one page</a>
+  <div class="p">Part I · The battery</div>
+  <a href="#ch1"><span>1</span>Batteries in one chapter</a>
+  <a href="#ch2"><span>2</span>Aluminium and chloroaluminate electrolytes</a>
+  <a href="#ch3"><span>3</span>The dual-ion battery and the anode-free design</a>
+  <a href="#ch4"><span>4</span>Electrochemistry you need</a>
+  <div class="p">Part II · Computational materials science</div>
+  <a href="#ch5"><span>5</span>Thermodynamics you need</a>
+  <a href="#ch6"><span>6</span>Density functional theory without the pain</a>
+  <a href="#ch7"><span>7</span>Materials Project and pymatgen</a>
+  <a href="#ch8"><span>8</span>Phase diagrams and the convex hull</a>
+  <a href="#ch9"><span>9</span>The stability window: the core descriptor</a>
+  <div class="p">Part III · Machine learning and statistics</div>
+  <a href="#ch10"><span>10</span>Machine-learning foundations</a>
+  <a href="#ch11"><span>11</span>The three classical models</a>
+  <a href="#ch12"><span>12</span>Validation done honestly</a>
+  <a href="#ch13"><span>13</span>Uncertainty, statistics and interpretation</a>
+  <a href="#ch14"><span>14</span>Graph neural networks on compositions</a>
+  <a href="#ch15"><span>15</span>Interatomic potentials and surfaces</a>
+  <div class="p">Part IV · The project, end to end</div>
+  <a href="#ch16"><span>16</span>Research question and ground rules</a>
+  <a href="#ch17"><span>17</span>The screening pipeline, step by step</a>
+  <a href="#ch18"><span>18</span>Results I: screen, validation, shortlist</a>
+  <a href="#ch19"><span>19</span>Results II: ML, GNN, surfaces, cell</a>
+  <a href="#ch20"><span>20</span>Limitations, non-claims, future work</a>
+  <div class="p">Part V · The code</div>
+  <a href="#ch21"><span>21</span>The software stack</a>
+  <a href="#ch22"><span>22</span>Repository tour and how to run it</a>
+  <a href="#ch23"><span>23</span>Reading the key functions</a>
+  <div class="p">Part VI · Exam and viva</div>
+  <a href="#ch24"><span>24</span>Viva questions with model answers</a>
+  <a href="#ch25"><span>25</span>Glossary</a>
+  <a href="#ch26"><span>26</span>Further reading and a learning plan</a>
+</div>

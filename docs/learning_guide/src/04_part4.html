@@ -1,0 +1,345 @@
+
+<!-- ============================ PART IV ============================ -->
+<h1 class="part">Part IV<br>The project, end to end</h1>
+<p class="partsub">The research question and the rules the project set itself, every stage of the screening pipeline with its reasoning, and every result with its caveats: the screen, the validation against literature, the shortlist, the ML benchmark, the GNN, the surface pre-screen and the cell-level argument.</p>
+
+<!-- ============================ CHAPTER 16 ============================ -->
+<h2 class="ch" id="ch16"><span class="num">16</span>Research question and ground rules</h2>
+<p class="lead">The project's credibility rests as much on how it was done (rules fixed in advance, three kinds of knowledge kept apart, failures reported) as on what it found.</p>
+
+<h3>16.1 The question</h3>
+<div class="box key"><div class="t">Research question</div>
+<p><i>Which conductive materials can serve as substrates for stable and reversible Al deposition in chloroaluminate ADIBs, and what computable descriptors separate them?</i></p></div>
+<p><b>Scope</b>: Al is the plated metal; graphite (AlCl<sub>4</sub><sup>−</sup> intercalation) is the cathode; the electrolyte is AlCl<sub>3</sub>:[EMIm]Cl. Substituting another metal for Al would change the battery, not answer the question. Status: a computational screening framework and preliminary candidate identification; no experimental or DFT validation of the shortlist yet.</p>
+
+<h3>16.2 Three kinds of knowledge</h3>
+<p>Every output column is tagged with where its knowledge comes from (<span class="mono">results/screening_columns.csv</span>):</p>
+<table>
+<tr><th>Tag</th><th>Meaning</th><th>Examples</th><th>Where</th></tr>
+<tr><td><span class="pill a">A computed</span></td><td>MP properties and quantities derived deterministically from MP energies</td><td>$E_{\text{hull}}$, is_metal, $\varphi_{\text{ox}}$, $r_0$</td><td><span class="mono">data/</span>, <span class="mono">screening_candidates.csv</span></td></tr>
+<tr><td><span class="pill b">B literature</span></td><td>experimental observations with conditions, DOI and verification status</td><td>Cr onset 0.62 V</td><td><span class="mono">data/literature_benchmark.csv</span></td></tr>
+<tr><td><span class="pill c">C inferred</span></td><td>ML predictions, tiers, confidence labels, MLIP pre-screen</td><td>"high priority", $\Delta E_{\text{Al}}$</td><td><span class="mono">results/</span></td></tr>
+</table>
+<p>The literature table also records <i>how</i> each claim was verified: <span class="mono">verbatim-full-text</span> (11 rows), <span class="mono">verbatim-abstract</span> (5), <span class="mono">search-summary</span> (2, never scored) and <span class="mono">none</span> (5 unsourced labels kept only to show the gap).</p>
+
+<h3>16.3 Pre-registration</h3>
+<p>The filters, thresholds and validation rules were written down in <span class="mono">docs/descriptors.md</span> on 19 September 2026, <b>before</b> any descriptor was computed or compared with literature. Any later change must be logged with its date and reason (one implementation note has been logged; no threshold has changed). The Phase 2 protocol was likewise committed before any surface energy was computed, and the GNN's hyperparameters were fixed before training.</p>
+<div class="box key"><div class="t">Why pre-register?</div>
+<p>If thresholds are adjusted after seeing which materials pass, almost any shortlist can be made to look validated (often called "researcher degrees of freedom" or HARKing, hypothesising after the results are known). Fixing them first means the validation is a real test. The cost is visible: Cr<sub>2</sub>N is wrongly rejected by F1 and the project says so instead of moving the threshold.</p></div>
+
+<!-- ============================ CHAPTER 17 ============================ -->
+<h2 class="ch" id="ch17"><span class="num">17</span>The screening pipeline, step by step</h2>
+<p class="lead">From the candidate families to a ranked, confidence-labelled shortlist. Code: <span class="mono">adib_data.py</span> → <span class="mono">adib_windows.py</span> → <span class="mono">adib_screening.py</span> → <span class="mono">adib_validate.py</span> → <span class="mono">adib_shortlist.py</span>.</p>
+
+<figure>
+<svg viewBox="0 0 650 300" width="96%">
+ <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a4f59"/></marker></defs>
+ <g font-size="10">
+  <rect x="10" y="10" width="190" height="40" rx="5" fill="#fdf0de" stroke="#b45f06"/><text x="105" y="27" text-anchor="middle" font-weight="700">Literature</text><text x="105" y="41" text-anchor="middle" fill="#4a4f59">→ 6 families with a rationale</text>
+  <rect x="10" y="70" width="190" height="40" rx="5" fill="#eaf1fb" stroke="#1c5cab"/><text x="105" y="87" text-anchor="middle" font-weight="700">Materials Project (cached)</text><text x="105" y="101" text-anchor="middle" fill="#4a4f59">830 entries · 67 systems</text>
+  <rect x="10" y="130" width="190" height="40" rx="5" fill="#eaf1fb" stroke="#1c5cab"/><text x="105" y="147" text-anchor="middle" font-weight="700">F1 stability · F2 metallic</text><text x="105" y="161" text-anchor="middle" fill="#4a4f59">330 → 254 → 250</text>
+  <rect x="10" y="190" width="190" height="40" rx="5" fill="#e8f6ef" stroke="#137a52"/><text x="105" y="207" text-anchor="middle" font-weight="700">Stability window</text><text x="105" y="221" text-anchor="middle" fill="#4a4f59">φ_ox · φ_red · r₀ (2 energy routes)</text>
+  <rect x="10" y="250" width="190" height="40" rx="5" fill="#f1edfa" stroke="#5b3fa6"/><text x="105" y="267" text-anchor="middle" font-weight="700">Pareto ranking (no weights)</text><text x="105" y="281" text-anchor="middle" fill="#4a4f59">tiers · sensitivity · confidence</text>
+  <rect x="250" y="250" width="180" height="40" rx="5" fill="#fdf0de" stroke="#b45f06"/><text x="340" y="267" text-anchor="middle" font-weight="700">Known-material validation</text><text x="340" y="281" text-anchor="middle" fill="#4a4f59">pre-registered rules</text>
+  <rect x="470" y="250" width="170" height="40" rx="5" fill="#16181d"/><text x="555" y="267" text-anchor="middle" fill="#fff" font-weight="700">Shortlist</text><text x="555" y="281" text-anchor="middle" fill="#cfd3da">18 high · 19 medium</text>
+  <rect x="470" y="170" width="170" height="40" rx="5" fill="#f1edfa" stroke="#5b3fa6"/><text x="555" y="187" text-anchor="middle" font-weight="700">Surface pre-screen</text><text x="555" y="201" text-anchor="middle" fill="#4a4f59">MACE · ΔE_Al (Phase 2)</text>
+  <rect x="250" y="70" width="180" height="40" rx="5" fill="#f1edfa" stroke="#5b3fa6"/><text x="340" y="87" text-anchor="middle" font-weight="700">ML benchmark (parallel)</text><text x="340" y="101" text-anchor="middle" fill="#4a4f59">1,566 entries · 76 systems</text>
+  <rect x="470" y="70" width="170" height="40" rx="5" fill="#f1edfa" stroke="#5b3fa6"/><text x="555" y="87" text-anchor="middle" font-weight="700">GNN + aluminide test</text><text x="555" y="101" text-anchor="middle" fill="#4a4f59">Phase 1b; decides ML's role</text>
+ </g>
+ <g stroke="#4a4f59" stroke-width="1.3" fill="none" marker-end="url(#a9)">
+  <path d="M105 50 V68"/><path d="M105 110 V128"/><path d="M105 170 V188"/><path d="M105 230 V248"/><path d="M200 270 H248"/><path d="M430 270 H468"/><path d="M555 250 V212"/><path d="M200 90 H248"/><path d="M430 90 H468"/>
+ </g>
+</svg>
+<figcaption>Figure 17.1. The workflow. Purple boxes are inferred (C) knowledge; the shortlist itself rests on computed (A) descriptors only.</figcaption>
+</figure>
+
+<h3>17.1 Stage 0: the candidate space</h3>
+<p>Six families, each with a stated reason (<span class="mono">SCREENING_FAMILIES</span> in <span class="mono">adib_data.py</span>):</p>
+<table>
+<tr><th>Family</th><th>Systems</th><th>Why considered</th></tr>
+<tr><td>Elements</td><td class="n">19</td><td>conventional collector metals and every single-element material in the literature table (C = graphite, a proxy for graphite paper and glassy carbon)</td></tr>
+<tr><td>Nitrides</td><td class="n">9</td><td>metallic TM nitrides; TiN and Cr<sub>2</sub>N measured stable to 2.5 V vs Al (Wang 2018)</td></tr>
+<tr><td>Carbides</td><td class="n">9</td><td>metallic refractory carbides, chemically analogous to nitrides (hypothesis)</td></tr>
+<tr><td>Borides</td><td class="n">9</td><td>metallic, conductive, chemically inert (TiB<sub>2</sub>, ZrB<sub>2</sub>…) (hypothesis)</td></tr>
+<tr><td>Silicides</td><td class="n">9</td><td>metallic TM silicides (MoSi<sub>2</sub>, WSi<sub>2</sub>…) (hypothesis)</td></tr>
+<tr><td>Aluminides</td><td class="n">12</td><td>"pre-aluminised" substrates: an Al-rich aluminide in equilibrium with Al cannot alloy further (hypothesis, motivated by Al–V UPD)</td></tr>
+</table>
+<p>Oxides, sulfides and phosphides are used only as ML training data (mostly insulators). Stainless steel (multicomponent alloy) and glassy carbon (amorphous) cannot be represented by one MP entry and stay literature-only.</p>
+<figure><img src="img/01_chemical_space.png" style="width:88%"><figcaption>Figure 17.2. The chemical space screened (from <span class="mono">make_figures.py</span>).</figcaption></figure>
+
+<h3>17.2 One entry per composition</h3>
+<p>A composition can have many polymorphs. <span class="mono">representative_entries()</span> keeps the lowest-$E_{\text{hull}}$ <i>metallic</i> polymorph if there is one, otherwise the ground state (which will then fail F2).</p>
+
+<h3>17.3 Filters F1 and F2</h3>
+<ul>
+<li><b>F1, thermodynamic stability</b>: $E_{\text{hull}} \le$ 67 meV/atom (195 for nitrides), the 90th-percentile metastability of known crystals (Sun et al. 2016). 330 → 254 compositions.</li>
+<li><b>F2, metallic at PBE level</b>: <span class="mono">is_metal == True</span>, a proxy for electronic conduction. 254 → 250 (excluding Al itself, the plated metal). Caveats: PBE underestimates gaps; metallic ≠ highly conductive; native oxides ignored.</li>
+</ul>
+
+<h3>17.4 The stability window</h3>
+<p>For every composition, $\varphi_{\text{ox}}$, $\varphi_{\text{chlor}}$, $\varphi_{\text{red}}$ and $r_0$ (Ch 9), by both energy routes, using the {substrate elements, Al, Cl} entry set of its system (55 such spaces). Results are saved in <span class="mono">results/stability_windows.csv</span> and the full $r(\varphi)$ curves in <span class="mono">results/stability_curves.npz</span>.</p>
+
+<h3>17.5 Pareto ranking</h3>
+<p>Three objectives, no weights: maximise $\varphi_{\text{ox}}$; maximise $r_0$ (≤ 0, so "least reactive with Al"); minimise $E_{\text{hull}}$. A material <b>dominates</b> another if it is at least as good in every objective and strictly better in one. <b>Non-dominated sorting</b> peels the set into layers: layer 1 is everything nobody dominates (the Pareto front); remove it, and the next front is layer 2, and so on.</p>
+
+<figure>
+<svg viewBox="0 0 560 230" width="72%">
+ <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+ <path d="M50 200 H540" stroke="#16181d" marker-end="url(#a10)"/><path d="M50 200 V15" stroke="#16181d" marker-end="url(#a10)"/>
+ <text x="530" y="218" font-size="10" text-anchor="end">φ_ox (higher better) →</text>
+ <text x="22" y="110" font-size="10" text-anchor="middle" transform="rotate(-90 22 110)">r₀ (closer to 0 better) →</text>
+ <polyline points="90,35 230,45 330,80 470,170" fill="none" stroke="#1c5cab" stroke-width="1.5" stroke-dasharray="4 3"/>
+ <g fill="#1c5cab"><circle cx="90" cy="35" r="6"/><circle cx="230" cy="45" r="6"/><circle cx="330" cy="80" r="6"/><circle cx="470" cy="170" r="6"/></g>
+ <polyline points="80,90 200,100 290,140 400,185" fill="none" stroke="#86b6ef" stroke-width="1.5" stroke-dasharray="4 3"/>
+ <g fill="#86b6ef"><circle cx="80" cy="90" r="6"/><circle cx="200" cy="100" r="6"/><circle cx="290" cy="140" r="6"/><circle cx="400" cy="185" r="6"/></g>
+ <g fill="#c9c8c3"><circle cx="120" cy="150" r="5"/><circle cx="180" cy="175" r="5"/><circle cx="240" cy="160" r="5"/></g>
+ <text x="96" y="27" font-size="9.5" fill="#1c5cab">inert boride</text><text x="478" y="166" font-size="9.5" fill="#1c5cab">graphite</text>
+ <text x="340" y="74" font-size="9.5" fill="#1c5cab">layer 1</text><text x="298" y="134" font-size="9.5" fill="#3987e5">layer 2</text>
+</svg>
+<figcaption>Figure 17.3. Pareto layers in two of the three objectives (schematic). Every point on layer 1 is best at <i>some</i> trade-off; none is "best overall".</figcaption>
+</figure>
+<p>Tiers: layers 1–2 = <b>high priority</b>, 3–4 = <b>medium</b>, the rest = <b>low</b>. Why no weighted score? Because any weights (how many volts of $\varphi_{\text{ox}}$ is one eV of $r_0$ worth?) would be arbitrary, and a score would hide exactly the trade-off that turns out to be the central result. One quirk: a Pareto front always includes the extreme of each objective. Al-rich aluminides (Al<sub>6</sub>Fe, Al<sub>10</sub>V…) have $r_0 = 0$ but lose Al at 0.01 V, so they reach layer 1. The reported shortlist therefore also applies the lowest pre-registered anodic scenario, $\varphi_{\text{ox}} \ge 0.5$ V.</p>
+
+<h3>17.6 Sensitivity and confidence</h3>
+<ul>
+<li><b>Sensitivity</b>: survivors are counted over the anodic cut-off (0, 0.5, 1.0, 1.5, 2.0 V) and the F1 window scaled ×0.5, ×1.0, ×1.5. The cut-off matters because the potential the bare collector reaches after full stripping depends on the cell's discharge cut-off, which is a cell design choice.</li>
+<li><b>Confidence</b>: the whole ranking is repeated with the alternative energy route. "Higher" = same tier by both routes and ICSD-known; "medium" = same tier, hypothetical in MP; "lower" = tier changes with the route.</li>
+<li><b>Reason text</b>: every candidate gets a plain-language reason built only from computed values, e.g. "E_hull 0 meV/atom (ICSD-known); metallic (PBE); no anodic reaction below 0.90 V vs Al (then chlorination: BCl3 + TiCl4); stable against Al metal at 0 V".</li>
+</ul>
+
+<!-- ============================ CHAPTER 18 ============================ -->
+<h2 class="ch" id="ch18"><span class="num">18</span>Results I: screen, validation, shortlist</h2>
+<p class="lead">The central finding is a trade-off, and the validation shows that the descriptor is a reliable lower bound but blind to kinetic protection.</p>
+
+<h3>18.1 The funnel</h3>
+<div class="two">
+<table>
+<tr><th>Stage</th><th class="n">Count</th></tr>
+<tr><td>MP entries in screening space</td><td class="n">830</td></tr>
+<tr><td>Unique compositions</td><td class="n">330</td></tr>
+<tr><td>Pass F1 (E<sub>hull</sub> window)</td><td class="n">254</td></tr>
+<tr><td>Pass F1 + F2 (metallic)</td><td class="n">250</td></tr>
+<tr><td>φ<sub>ox</sub> ≥ 0.5 V</td><td class="n">93</td></tr>
+<tr><td>φ<sub>ox</sub> ≥ 1.0 V</td><td class="n">25</td></tr>
+<tr><td><b>φ<sub>ox</sub> ≥ 1.0 V and stable vs Al at 0 V</b></td><td class="n"><b>0</b></td></tr>
+<tr><td>High-priority tier (layers 1–2)</td><td class="n">22</td></tr>
+<tr><td>… and φ<sub>ox</sub> ≥ 0.5 V (reported shortlist)</td><td class="n">18</td></tr>
+</table>
+<figure style="margin-top:0"><img src="img/07_screening_funnel.png"><figcaption>Figure 18.1. Screening funnel.</figcaption></figure>
+</div>
+<div class="box key"><div class="t">The central result</div>
+<p><b>No composition is both anodically stable to 1 V and thermodynamically inert to Al at the plating potential.</b> Almost every transition-metal substrate can alloy with deposited Al (Al<sub>3</sub>Ni, Al<sub>2</sub>Cu, Al<sub>5</sub>W, Al<sub>4</sub>C<sub>3</sub>…), and the few that cannot (Al-rich aluminides, some borides) have anodic limits below 1 V.</p></div>
+
+<h3>18.2 Sensitivity</h3>
+<table>
+<tr><th>φ<sub>ox</sub> cut-off (V)</th><th class="n">E<sub>hull</sub> window ×0.5</th><th class="n">×1.0 (registered)</th><th class="n">×1.5</th></tr>
+<tr><td>0.0</td><td class="n">211</td><td class="n">249</td><td class="n">270</td></tr>
+<tr><td>0.5</td><td class="n">84</td><td class="n">93</td><td class="n">102</td></tr>
+<tr><td>1.0</td><td class="n">20</td><td class="n">25</td><td class="n">29</td></tr>
+<tr><td>1.5</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr>
+<tr><td>2.0</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr>
+</table>
+<p>The shortlist depends far more on the required anodic potential than on the stability window. Above 1.5 V only graphite, Au and Pt survive; above 2.0 V only graphite.</p>
+
+<figure><img src="img/08_stability_windows.png" style="width:78%"><figcaption>Figure 18.2. Computed windows ($\varphi_{\text{red}}$ to $\varphi_{\text{ox}}$) for high-priority candidates (blue) and literature references (orange), with measured limits (black). × marks reaction with Al at 0 V.</figcaption></figure>
+
+<h3>18.3 Known-material validation</h3>
+<p>Rules fixed in advance (<span class="mono">adib_validate.py</span>), comparing a measured potential $E_{\text{exp}}$ with the computed chlorination onset:</p>
+<ul>
+<li><b>agrees</b>: $E_{\text{exp}} \ge \varphi - 0.2$ V (0.2 V allows for activity, dissolution and DFT error);</li>
+<li><b>disagrees</b>: corrosion observed at $E_{\text{exp}} &lt; \varphi - 0.2$ V;</li>
+<li><b>agrees, kinetically stable beyond the bound</b>: $E_{\text{exp}} &gt; \varphi + 0.5$ V, reported separately because the descriptor cannot explain it;</li>
+<li><b>insufficient evidence</b>: no numeric value, different electrolyte or side, no MP entry, or unverified source.</li>
+</ul>
+<table>
+<tr><th>Material</th><th>Measured (Wang 2018, r = 2)</th><th class="n">Computed φ<sub>chlor</sub> (V)</th><th>Verdict</th></tr>
+<tr><td>Cr</td><td>onset 0.62 V</td><td class="n">0.50</td><td>agrees</td></tr>
+<tr><td>Au</td><td>etched at 2.0 V</td><td class="n">1.73</td><td>agrees</td></tr>
+<tr><td>Pt</td><td>not stable above 2 V</td><td class="n">1.55</td><td>agrees</td></tr>
+<tr><td>Ti</td><td>onset 1.1 V</td><td class="n">0.10</td><td>agrees: kinetic beyond bound</td></tr>
+<tr><td>Al (positive side)</td><td>onset 1.0 V</td><td class="n">0 (reservoir)</td><td>agrees: native oxide</td></tr>
+<tr><td>TiN</td><td>stable to ≥ 2.5 V</td><td class="n">0.83</td><td>agrees: kinetic beyond bound</td></tr>
+<tr><td>Cr<sub>2</sub>N</td><td>stable to ≥ 2.5 V</td><td class="n">0.36</td><td>agrees: kinetic beyond bound</td></tr>
+<tr><td>V (AlCl<sub>3</sub>–NaCl, 200 °C; Cvetković 2021)</td><td>Al UPD forms Al<sub>3</sub>V, AlV<sub>3</sub></td><td class="n">φ<sub>red</sub> = 0.17</td><td>agrees (predicts Al<sub>3</sub>V)</td></tr>
+<tr><td>W, Mo, glassy C, Ni, stainless steel</td><td>qualitative only</td><td></td><td>insufficient evidence</td></tr>
+<tr><td>Cu, Ag, Mg, Fe, graphite paper</td><td>labels with no verified source</td><td></td><td>insufficient evidence</td></tr>
+</table>
+<ul>
+<li><b>No disagreement</b>: no material corrodes below its computed bound.</li>
+<li>Spearman ρ = 0.74 between measured and computed onsets (n = 4: Cr, Ti, Au, Pt): consistency, not significance.</li>
+<li><b>The framework cannot recognise kinetically protected materials.</b> TiN and Cr<sub>2</sub>N survive 1.7–2.1 V beyond their bound, as do Ti and Al with native oxides. The bulk descriptor guarantees stability; it does not predict it. This locates the missing physics: passivation and dissolution kinetics.</li>
+<li>F1 wrongly rejects Cr<sub>2</sub>N (MP: 245 meV/atom above hull). Reported, not fixed.</li>
+</ul>
+<figure><img src="img/10_validation.png" style="width:72%"><figcaption>Figure 18.3. Computed bound against measured potentials.</figcaption></figure>
+
+<h3>18.4 The shortlist</h3>
+<p>High-priority candidates at the lowest anodic scenario (φ<sub>ox</sub> ≥ 0.5 V), from <span class="mono">results/shortlist.csv</span>:</p>
+<table style="font-size:8.4pt">
+<tr><th>Material</th><th>Family</th><th class="n">φ<sub>ox</sub> (V) primary / alt.</th><th>Anodic products</th><th>Al at 0 V</th><th class="n">E<sub>hull</sub> (meV)</th><th>Confidence</th></tr>
+<tr><td>C (graphite)</td><td>element</td><td class="n">2.06 / 1.82</td><td>CCl<sub>4</sub></td><td>alloys → Al<sub>4</sub>C<sub>3</sub></td><td class="n">3</td><td>higher</td></tr>
+<tr><td>Au</td><td>element</td><td class="n">1.73 / 1.58</td><td>AuCl</td><td>alloys → Al<sub>2</sub>Au</td><td class="n">0</td><td>higher</td></tr>
+<tr><td>Pt</td><td>element</td><td class="n">1.55 / 1.45</td><td>PtCl<sub>2</sub></td><td>alloys → Al<sub>21</sub>Pt<sub>8</sub></td><td class="n">0</td><td>higher</td></tr>
+<tr><td>W<sub>2</sub>N<sub>3</sub></td><td>nitride</td><td class="n">1.30 / 1.22</td><td>N<sub>2</sub> + WNCl<sub>3</sub></td><td>reacts</td><td class="n">0 (hyp.)</td><td>medium</td></tr>
+<tr><td>Nb<sub>5</sub>N<sub>6</sub></td><td>nitride</td><td class="n">1.14 / 0.87</td><td>N<sub>2</sub> + NbCl<sub>5</sub></td><td>reacts</td><td class="n">0</td><td>lower</td></tr>
+<tr><td>Ag</td><td>element</td><td class="n">1.13 / 1.17</td><td>AgCl</td><td>alloys → AlAg<sub>3</sub> (weak)</td><td class="n">0</td><td>higher</td></tr>
+<tr><td>VN</td><td>nitride</td><td class="n">1.13 / 1.26</td><td>N<sub>2</sub> + VCl<sub>3</sub></td><td>reacts</td><td class="n">0 (hyp.)</td><td>medium</td></tr>
+<tr><td>WC</td><td>carbide</td><td class="n">1.11 / 0.99</td><td>C + W<sub>6</sub>CCl<sub>18</sub></td><td>reacts</td><td class="n">0</td><td>lower</td></tr>
+<tr><td>WB</td><td>boride</td><td class="n">1.08 / 0.94</td><td>BCl<sub>3</sub> + WCl<sub>2</sub></td><td>reacts (−0.26)</td><td class="n">0</td><td>higher</td></tr>
+<tr><td>MoB<sub>2</sub></td><td>boride</td><td class="n">0.97 / 0.81</td><td>BCl<sub>3</sub> + MoB</td><td>reacts (−0.17)</td><td class="n">0</td><td>lower</td></tr>
+<tr><td>WB<sub>2</sub></td><td>boride</td><td class="n">0.95 / 0.80</td><td>BCl<sub>3</sub> + WB</td><td>reacts (−0.13)</td><td class="n">0</td><td>lower</td></tr>
+<tr><td>NbB<sub>2</sub></td><td>boride</td><td class="n">0.93 / 0.82</td><td>BCl<sub>3</sub> + Nb<sub>3</sub>Cl<sub>8</sub></td><td>reacts (−0.02)</td><td class="n">0</td><td>lower</td></tr>
+<tr><td><b>TiB<sub>2</sub></b></td><td>boride</td><td class="n">0.90 / 0.77</td><td>BCl<sub>3</sub> + TiCl<sub>4</sub></td><td><b>stable</b></td><td class="n">0</td><td>lower</td></tr>
+<tr><td><b>VB<sub>2</sub></b></td><td>boride</td><td class="n">0.90 / 0.85</td><td>Al<sub>2</sub>VCl<sub>8</sub> + BCl<sub>3</sub></td><td><b>stable</b></td><td class="n">0</td><td>higher</td></tr>
+<tr><td>V<sub>3</sub>B<sub>100</sub></td><td>boride</td><td class="n">0.87 / 0.71</td><td>BCl<sub>3</sub> + VB<sub>2</sub></td><td>reacts</td><td class="n">33 (hyp.)</td><td>lower</td></tr>
+<tr><td><b>CrB<sub>4</sub></b></td><td>boride</td><td class="n">0.81 / 0.76</td><td>B + CrCl<sub>3</sub></td><td><b>stable</b></td><td class="n">0</td><td>lower</td></tr>
+<tr><td><b>TaB<sub>2</sub></b></td><td>boride</td><td class="n">0.75 / 0.75</td><td>BCl<sub>3</sub> + TaCl<sub>5</sub></td><td><b>stable</b></td><td class="n">0</td><td>lower</td></tr>
+<tr><td><b>V<sub>2</sub>B<sub>3</sub></b></td><td>boride</td><td class="n">0.59 / 0.85</td><td>Al<sub>2</sub>VCl<sub>8</sub> + VB<sub>2</sub></td><td><b>stable</b></td><td class="n">0</td><td>higher</td></tr>
+</table>
+<p><b>Medium priority (19)</b>: Mo<sub>15</sub>N<sub>16</sub>, Nb<sub>2</sub>N<sub>3</sub>, Nb<sub>4</sub>N<sub>5</sub>, Co, V<sub>2</sub>N<sub>3</sub>, V<sub>3</sub>N<sub>4</sub>, Ta<sub>3</sub>N<sub>5</sub>, Ni, Cu, MoB, MoB<sub>3</sub>, Nb<sub>2</sub>B<sub>3</sub>, Ta<sub>3</sub>B<sub>4</sub>, Mo<sub>2</sub>N<sub>3</sub>, W<sub>2</sub>B, Nb<sub>3</sub>B<sub>4</sub>, WSi<sub>2</sub>, Ta<sub>5</sub>B<sub>6</sub>, CrSi<sub>2</sub>. <b>Rejected examples</b>: Zr<sub>3</sub>N<sub>4</sub>, Hf<sub>3</sub>N<sub>4</sub>, Nb<sub>3</sub>N<sub>5</sub> (F2: not metallic); CrB<sub>2</sub>, Cr<sub>2</sub>B, CrSi, W<sub>9</sub>C<sub>4</sub>, CrC, Al<sub>8</sub>Cr<sub>5</sub> (F1); Al<sub>6</sub>Fe, Al<sub>10</sub>V (Al extracted at 0.01 V); Ti (chlorinated at 0.10 V); Mg (displaced by Al at every potential).</p>
+
+<figure><img src="img/09_pareto.png" style="width:82%"><figcaption>Figure 18.4. All candidates in the $\varphi_{\text{ox}}$–$r_0$ plane, coloured by tier.</figcaption></figure>
+
+<h3>18.5 What the shortlist says</h3>
+<ol>
+<li><b>High anodic limit</b> (graphite, Au, Pt, W/Nb/V nitrides, WC, W borides): safe up to ~1–2 V after full stripping, but able to alloy with or be reduced by Al at the plating potential.</li>
+<li><b>Inert to Al at 0 V</b> (TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>, TaB<sub>2</sub>, V<sub>2</sub>B<sub>3</sub>): the only metallic, stable compounds that cannot react with deposited Al, with anodic limits 0.6–0.9 V, adequate if the negative collector is not driven above about 0.6 V.</li>
+</ol>
+<p>Of the 250 metallic, stable compositions, only 11 are both inert to Al and anodically stable to ≥ 0.5 V: nine transition-metal borides (TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>, TaB<sub>2</sub>, V<sub>2</sub>B<sub>3</sub>, Ta<sub>3</sub>B<sub>4</sub>, V<sub>3</sub>B<sub>4</sub>, ZrB<sub>2</sub>, HfB<sub>2</sub>) and two disilicides (CrSi<sub>2</sub>, TaSi<sub>2</sub>). Borides also populate the high-anodic group, and the non-inert ones react only weakly (0.02–0.26 eV/atom, against 1.0–3.0 eV/atom for the metals and nitrides). <b>Transition-metal borides are the most consistent family in the screen.</b> No chloroaluminate experiment on them was found, so they are the clearest new, testable prediction. Cost is not a screening objective: Au and Pt mark the top of the achievable range, while graphite and the borides are the practically relevant options.</p>
+
+<!-- ============================ CHAPTER 19 ============================ -->
+<h2 class="ch" id="ch19"><span class="num">19</span>Results II: ML, GNN, surfaces, cell</h2>
+<p class="lead">How far composition-only ML can be trusted, whether deep learning helps, whether the boride prediction survives the surface test, and why all this matters at the level of a whole cell.</p>
+
+<h3>19.1 ML benchmark (formation energy, composition-only)</h3>
+<p>1,566 entries, 76 systems; $R^2$ ± group-bootstrap SE (<span class="mono">results/model_comparison.csv</span>):</p>
+<table>
+<tr><th>Model</th><th class="n">Random 5-fold</th><th class="n">LOGO pooled</th><th class="n">LOGO balanced</th><th class="n">LOEO pooled</th><th class="n">LOEO balanced</th></tr>
+<tr><td>Ridge</td><td class="n">0.940 ± 0.017</td><td class="n">0.870 ± 0.027</td><td class="n">0.825 ± 0.047</td><td class="n">0.747 ± 0.035</td><td class="n">0.706 ± 0.048</td></tr>
+<tr><td>Random forest</td><td class="n">0.966 ± 0.010</td><td class="n"><b>0.931 ± 0.021</b></td><td class="n"><b>0.920 ± 0.021</b></td><td class="n">0.634 ± 0.095</td><td class="n">0.741 ± 0.040</td></tr>
+<tr><td>XGBoost</td><td class="n">0.966 ± 0.010</td><td class="n">0.922 ± 0.014</td><td class="n">0.920 ± 0.020</td><td class="n">0.634 ± 0.076</td><td class="n">0.748 ± 0.035</td></tr>
+</table>
+<ul>
+<li>Random forest grouped MAE: 0.234 ± 0.021 eV/atom pooled, 0.202 ± 0.011 balanced.</li>
+<li><b>Unseen systems</b>: random-to-grouped gap 0.035 ± 0.015 (pooled), modest but beyond 2 SE.</li>
+<li><b>Unseen elements</b>: trees drop to $R^2$ ≈ 0.63. Composition-only ML should not be trusted for chemistries containing an element absent from training.</li>
+<li><b>DFT/structure features add nothing</b> on real data (−0.019 to 0.000 grouped $R^2$), so the composition-only set costs nothing.</li>
+</ul>
+<div class="two">
+<figure><img src="img/04_model_performance.png"><figcaption>Figure 19.1. Model performance by split.</figcaption></figure>
+<figure><img src="img/06_feature_importance.png"><figcaption>Figure 19.2. Permutation importance on held-out systems.</figcaption></figure>
+</div>
+
+<h3>19.2 External test on an unseen family (aluminides)</h3>
+<table>
+<tr><th>Subset</th><th class="n">Entries</th><th class="n">RF MAE</th><th class="n">XGB MAE</th><th class="n">Ridge MAE</th></tr>
+<tr><td>Aluminides (unseen family)</td><td class="n">128</td><td class="n">0.158</td><td class="n">0.193</td><td class="n">0.276</td></tr>
+<tr><td>… inside applicability domain</td><td class="n">104</td><td class="n">0.166</td><td class="n">0.202</td><td class="n">0.256</td></tr>
+<tr><td>… outside applicability domain</td><td class="n">24</td><td class="n">0.121</td><td class="n">0.153</td><td class="n">0.365</td></tr>
+<tr><td>Other families (seen systems; in-sample)</td><td class="n">651</td><td class="n">0.118</td><td class="n">0.107</td><td class="n">0.233</td></tr>
+</table>
+<p>The RF generalises to the unseen family with MAE 0.16 eV/atom, but <b>no uncertainty proxy tracks its error</b> (ρ: kNN distance −0.13, tree spread 0.02, model disagreement 0.18).</p>
+
+<h3>19.3 Phase 1b: does a GNN do better?</h3>
+<table>
+<tr><th>Split (pooled R²)</th><th class="n">Ridge</th><th class="n">RF</th><th class="n">XGB</th><th class="n">GNN one-hot</th><th class="n">GNN physical</th></tr>
+<tr><td>Random 5-fold</td><td class="n">0.940</td><td class="n">0.966</td><td class="n">0.966</td><td class="n">0.967</td><td class="n">0.968 ± 0.009</td></tr>
+<tr><td>Unseen system (76 folds)</td><td class="n">0.870</td><td class="n">0.931</td><td class="n">0.922</td><td class="n">0.847</td><td class="n">0.890 ± 0.025</td></tr>
+<tr><td>Unseen element (23 folds)</td><td class="n">0.747</td><td class="n">0.634</td><td class="n">0.634</td><td class="n">−0.300</td><td class="n">0.620 ± 0.051</td></tr>
+</table>
+<p>Paired GNN (physical) − RF: random +0.002 ± 0.003; unseen system −0.041 ± 0.028; unseen element −0.014 ± 0.082. Physical − one-hot on unseen elements: +0.920 ± 0.212.</p>
+<table>
+<tr><th>Uncertainty (GNN physical)</th><th class="n">Spearman ρ(σ, |err|)</th><th class="n">within 1σ (ideal 68%)</th><th class="n">within 2σ (ideal 95%)</th></tr>
+<tr><td>Random</td><td class="n">0.42</td><td class="n">67%</td><td class="n">89%</td></tr>
+<tr><td>Unseen system</td><td class="n">0.19</td><td class="n">42%</td><td class="n">68%</td></tr>
+<tr><td>Unseen element</td><td class="n">0.57</td><td class="n">55%</td><td class="n">93%</td></tr>
+<tr><td>Aluminides (external)</td><td class="n">−0.12</td><td class="n">56%</td><td class="n">78%</td></tr>
+</table>
+<div class="box key"><div class="t">Verdict on deep learning</div>
+<ol><li>No accuracy gain over the random forest: a tie on random splits, slightly worse on unseen systems (≈ 1.5 SE), equal on unseen elements.</li>
+<li>Physical element descriptors are essential: one-hot embeddings collapse on unseen elements ($R^2$ −0.30).</li>
+<li>The ensemble σ ranks errors on unseen elements (ρ = 0.57, nearly calibrated) but fails on the unseen aluminide family (ρ = −0.12 ± 0.16, overconfident). On aluminides the GNN's MAE is lower than the RF's (0.120 vs 0.158; difference −0.037 ± 0.020, about 1.9 SE): suggestive, not significant.</li>
+<li>ML still does not rank substrates; the extension to compositions without DFT data is not yet justified.</li></ol></div>
+<div class="two">
+<figure><img src="img/gnn_r2_comparison.png"><figcaption>Figure 19.3. GNN vs classical models.</figcaption></figure>
+<figure><img src="img/gnn_uncertainty.png"><figcaption>Figure 19.4. GNN uncertainty against error.</figcaption></figure>
+</div>
+
+<h3>19.4 Phase 2: surface pre-screen</h3>
+<p><b>Validation</b>: all three pre-registered checks pass. (V1) Both potentials reproduce DFT surface energies of 17 elements with Spearman ρ = 0.94 (MAE 0.24 and 0.17 J m<sup>−2</sup>); largest errors are under-estimates for Cr, Mo, Fe, consistent with known softening of these potentials. (V2) Cu and Ni come out aluminophilic and graphite aluminophobic, as expected. (V3) The two potentials agree on the ordering of $\Delta E_{\text{Al}}$ (ρ = 0.83), though magnitudes differ by up to 1 eV.</p>
+<table>
+<tr><th>Substrate</th><th>Role</th><th class="n">ΔE<sub>Al</sub> MP-0 (eV)</th><th class="n">ΔE<sub>Al</sub> MPA-0 (eV)</th><th>Label</th></tr>
+<tr><td>CrB<sub>4</sub></td><td>bulk-inert boride</td><td class="n">−2.09</td><td class="n">−1.28</td><td>aluminophilic</td></tr>
+<tr><td>TiB<sub>2</sub></td><td>bulk-inert boride</td><td class="n">−1.63</td><td class="n">−1.05</td><td>aluminophilic</td></tr>
+<tr><td>V<sub>2</sub>B<sub>3</sub></td><td>bulk-inert boride</td><td class="n">−1.24</td><td class="n">−1.52</td><td>aluminophilic</td></tr>
+<tr><td>VB<sub>2</sub></td><td>bulk-inert boride</td><td class="n">−0.89</td><td class="n">−1.18</td><td>aluminophilic</td></tr>
+<tr><td>TaB<sub>2</sub></td><td>bulk-inert boride</td><td class="n">−0.78</td><td class="n">−0.77</td><td>aluminophilic</td></tr>
+<tr><td>W / Ni / Mo / Cu</td><td>references</td><td class="n">−2.69 / −2.16 / −2.02 / −0.97</td><td class="n">−1.62 / −1.99 / −1.35 / −0.52</td><td>aluminophilic</td></tr>
+<tr><td>TiN</td><td>reference</td><td class="n">−1.01</td><td class="n">+0.10</td><td>indeterminate</td></tr>
+<tr><td>Graphite</td><td>reference</td><td class="n">+1.31</td><td class="n">+1.05</td><td>aluminophobic</td></tr>
+</table>
+<ul>
+<li><b>All five bulk-inert borides are aluminophilic</b> in both potentials. Their surface energies are 2.5–5 times that of Al(111), meeting the necessary (Bauer) condition for layer growth.</li>
+<li><b>Graphite is the only aluminophobic surface</b>: it ranked first on anodic stability, and this is the property the bulk descriptors could not see.</li>
+<li>The metals bind Al strongly too, but for them that goes with bulk alloying. <b>The borides are the only substrates that combine strong surface affinity with no bulk reaction, so they are predicted to meet all three requirements.</b></li>
+<li>Post-hoc consistency (not a pre-registered test): TiB<sub>2</sub> is the standard Al-wettable cathode material for Hall–Héroult cells, and TiB<sub>2</sub>-containing particles nucleate Al grains in casting. Both concern molten Al, not electrodeposition.</li>
+</ul>
+<div class="two">
+<figure><img src="img/surface_al_affinity.png"><figcaption>Figure 19.5. $\Delta E_{\text{Al}}$ in both potentials.</figcaption></figure>
+<figure><img src="img/surface_validation.png"><figcaption>Figure 19.6. Validation V1: MLIP vs DFT surface energies.</figcaption></figure>
+</div>
+
+<h3>19.5 Cell-level implications (the chemical-engineering view)</h3>
+<p>A mass balance links each substrate property to cell life. With no Al reservoir, capacity after $N$ cycles is $Q_0\,\text{CE}^N$:</p>
+<table>
+<tr><th>Coulombic efficiency</th><th class="n">after 100 cycles</th><th class="n">after 500 cycles</th><th class="n">cycles to 80%</th></tr>
+<tr><td>99.0%</td><td class="n">37%</td><td class="n">1%</td><td class="n">22</td></tr>
+<tr><td>99.5%</td><td class="n">61%</td><td class="n">8%</td><td class="n">44</td></tr>
+<tr><td>99.9%</td><td class="n">90%</td><td class="n">61%</td><td class="n">223</td></tr>
+<tr><td>99.95%</td><td class="n">95%</td><td class="n">78%</td><td class="n">446</td></tr>
+</table>
+<ul>
+<li><b>Alloying</b> ($r_0&lt;0$) is an irreversible sink: converting only 10 nm of the collector into the predicted Al-rich intermetallic consumes 0.037 mAh cm<sup>−2</sup> for Ni (Al<sub>3</sub>Ni), 0.023 for Cu (Al<sub>2</sub>Cu) and 0.042 for W (Al<sub>5</sub>W), i.e. 2–4% of a 1 mAh cm<sup>−2</sup> charge. An inert substrate loses nothing this way.</li>
+<li><b>Poor wetting</b> ($\Delta E_{\text{Al}}&gt;0$) favours islands and dendrites, which leave isolated "dead" Al after stripping.</li>
+<li><b>Corrosion</b> after full stripping ($\varphi_{\text{ox}}$ below the cell's cut-off) dissolves the collector itself.</li>
+</ul>
+<p>A substrate for a long-lived anode-free cell must avoid all three, which is the combination predicted for the transition-metal borides.</p>
+
+<div class="box ex"><div class="t">Check the 2% number yourself (Ni → Al<sub>3</sub>Ni)</div>
+<p>Ni: density 8.91 g cm<sup>−3</sup>, M = 58.69 g mol<sup>−1</sup>. 10 nm over 1 cm² is $10^{-6}$ cm³ → 8.91 µg → 1.518 × 10<sup>−7</sup> mol Ni. Al<sub>3</sub>Ni needs 3 Al per Ni → 4.55 × 10<sup>−7</sup> mol Al → × 3F = 0.132 C = <b>0.037 mAh</b>. That is 3.7% of 1 mAh cm<sup>−2</sup>, lost on the first cycle.</p></div>
+
+<!-- ============================ CHAPTER 20 ============================ -->
+<h2 class="ch" id="ch20"><span class="num">20</span>Limitations, non-claims and future work</h2>
+<p class="lead">Knowing exactly what your work does not show is what examiners test most. Learn this chapter well.</p>
+
+<h3>20.1 Limitations</h3>
+<ol>
+<li><b>Bulk thermodynamics only.</b> $\varphi_{\text{ox}}$ is a lower bound; kinetics and passive films (which make TiN, Cr<sub>2</sub>N, W, Mo work in practice) are outside the model, so kinetically protected materials are under-rated.</li>
+<li><b>Surface physics only as a pre-screen.</b> Nucleation affinity comes from MLIPs on vacuum surfaces, not DFT, and without the electrolyte.</li>
+<li><b>Idealised electrolyte.</b> AlCl<sub>3</sub> at unit activity; chloride products not dissolved or complexed (real onsets lower); no organic cation; 0 K.</li>
+<li><b>DFT error.</b> Chloride formation energies differ by up to 0.4 eV/atom between MP energy routes ($\varphi_{\text{ox}}$ spread ≤ 0.42 V); Cr<sub>2</sub>N misplaced by F1; MP gives no per-entry uncertainty for mixed entries.</li>
+<li><b>Conduction proxy.</b> PBE metallicity ≠ conductivity; native oxides ignored.</li>
+<li><b>Sparse literature, mostly positive-electrode.</b> Four numeric onsets from one paper; the Ni/Cu/Ag/Mg/graphite-paper labels remain unverified.</li>
+<li><b>ML uncertainty unsolved</b> on an unseen family, for both classical proxies and the GNN ensemble.</li>
+<li><b>Scope of LOGO.</b> Holding out N–Ti while training on Ti and C–Ti tests an unseen system, not an unseen element; LOEO is the harder test.</li>
+<li><b>The ML E<sub>hull</sub> ≤ 1 eV/atom filter truncates the target range</b> for elemental rows, so $R^2$ values are not comparable with an unfiltered study.</li>
+</ol>
+
+<h3>20.2 Claims the work does not make</h3>
+<ul>
+<li>It has not discovered a substrate. It identifies <i>high-priority candidates for future validation</i>, never "best materials".</li>
+<li>ML does not predict ADIB performance and does not rank substrates.</li>
+<li>No nucleation overpotentials, DFT adsorption energies or corrosion rates are reported.</li>
+<li>Four literature points support consistency, not statistical significance.</li>
+<li>Computed potentials are thermodynamic bounds, not predictions of measured onsets.</li>
+</ul>
+
+<h3>20.3 Future work</h3>
+<ol>
+<li><b>DFT slabs</b> for the inert borides (TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>) and references (W, TiN, graphite): Al adsorption and Al/substrate interfacial energies, lattice mismatch with Al(111).</li>
+<li><b>A kinetic/passivation descriptor</b> (chloride-product solubility, passive-layer formation) to explain TiN and Cr<sub>2</sub>N.</li>
+<li><b>Electrolyte realism</b>: AlCl<sub>3</sub> activity in acidic melts; complexed products.</li>
+<li><b>Literature</b>: per-material data of the anode-free studies; resolve the unverified labels.</li>
+<li><b>ML</b>: conformal intervals on grouped folds, then screen hypothetical ternary borides/nitrides with an applicability check.</li>
+<li><b>Experiment</b>: CV of sputtered TiB<sub>2</sub>/VB<sub>2</sub> films vs TiN and W in AlCl<sub>3</sub>:[EMIm]Cl, and Al plating/stripping Coulombic efficiency on them.</li>
+<li><b>Cost and abundance</b> as additional objectives.</li>
+</ol>

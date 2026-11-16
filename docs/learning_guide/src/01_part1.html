@@ -1,0 +1,281 @@
+
+<!-- ============================ CHAPTER 0 ============================ -->
+<h2 class="ch" id="ch0"><span class="num">0</span>How to use this guide, and the project on one page</h2>
+<p class="lead">Read this chapter first. It tells you what the project is in plain words, how the ideas depend on each other, and which chapters to read if you are short of time.</p>
+
+<h3>The project in one paragraph</h3>
+<p>An <b>aluminium dual-ion battery (ADIB)</b> stores charge by electroplating aluminium metal at its negative electrode and pushing chloroaluminate anions (AlCl<sub>4</sub><sup>−</sup>) into graphite at its positive electrode, using an ionic-liquid electrolyte made from AlCl<sub>3</sub> and an organic chloride ([EMIm]Cl). In an <b>anode-free</b> version there is no aluminium foil at the start: aluminium is plated straight onto a bare metal or ceramic <b>substrate</b> (the current collector) on the first charge and stripped off again on discharge. That substrate must survive three things: (1) attack by the corrosive melt once all the aluminium has been stripped off, (2) reaction with the freshly plated aluminium (forming alloys that trap aluminium for good), and (3) it must let aluminium nucleate and spread evenly. The project asks: <i>which conductive materials can do this, and what computable numbers ("descriptors") tell them apart?</i> It answers the first two questions with <b>thermodynamics computed from the Materials Project database</b>, using grand-potential phase diagrams. It answers the third with <b>machine-learned interatomic potentials</b>. It uses <b>machine learning</b>, tested carefully, to see whether the screen could later be extended to materials with no database entry.</p>
+
+<h3>The headline results</h3>
+<ul>
+<li>Of 830 Materials Project entries (330 compositions in 67 chemical systems, six families), 250 compositions are thermodynamically stable enough and metallic.</li>
+<li><b>No composition is both stable against the melt up to 1 V and inert towards plated Al.</b> The two requirements trade off against each other, so the project ranks candidates with a Pareto method instead of a single score.</li>
+<li>Against measured corrosion onsets, the computed limit behaves as a <b>thermodynamic lower bound</b>: there are no contradictions, but materials protected by passive films (TiN, Cr<sub>2</sub>N, Ti) do better in experiments than the bound predicts.</li>
+<li><b>Transition-metal borides</b> (TiB<sub>2</sub>, VB<sub>2</sub>, CrB<sub>4</sub>, TaB<sub>2</sub>, V<sub>2</sub>B<sub>3</sub>) are the only compositions that do not react with Al at the plating potential while staying anodically stable to about 0.6–0.9 V. The Phase 2 surface pre-screen finds that they also bind an Al atom more strongly than Al binds to itself (they are "aluminophilic"), so they are predicted to meet all three requirements.</li>
+<li>Machine learning (Ridge, random forest, XGBoost, and later a graph neural network) predicts formation energy well for <i>unseen chemical systems</i> (R² ≈ 0.93) but poorly for <i>unseen elements</i> (≈ 0.63). Its uncertainty estimates do not yet flag its own errors on a new family, so ML is <i>not</i> used to rank substrates.</li>
+</ul>
+
+<h3>How the ideas depend on each other</h3>
+<figure>
+<svg viewBox="0 0 660 250" width="100%">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a7f89"/></marker></defs>
+ <g font-size="10.5">
+  <rect x="10" y="15" width="150" height="44" rx="6" fill="#eaf1fb" stroke="#1c5cab"/><text x="85" y="34" text-anchor="middle" font-weight="700">Battery basics</text><text x="85" y="49" text-anchor="middle" fill="#4a4f59">Ch 1–3</text>
+  <rect x="10" y="100" width="150" height="44" rx="6" fill="#eaf1fb" stroke="#1c5cab"/><text x="85" y="119" text-anchor="middle" font-weight="700">Electrochemistry</text><text x="85" y="134" text-anchor="middle" fill="#4a4f59">Ch 4</text>
+  <rect x="10" y="185" width="150" height="44" rx="6" fill="#eaf1fb" stroke="#1c5cab"/><text x="85" y="204" text-anchor="middle" font-weight="700">Thermodynamics</text><text x="85" y="219" text-anchor="middle" fill="#4a4f59">Ch 5</text>
+  <rect x="200" y="185" width="150" height="44" rx="6" fill="#eaf1fb" stroke="#1c5cab"/><text x="275" y="204" text-anchor="middle" font-weight="700">DFT + Materials Project</text><text x="275" y="219" text-anchor="middle" fill="#4a4f59">Ch 6–7</text>
+  <rect x="200" y="100" width="150" height="44" rx="6" fill="#eaf1fb" stroke="#1c5cab"/><text x="275" y="119" text-anchor="middle" font-weight="700">Convex hull</text><text x="275" y="134" text-anchor="middle" fill="#4a4f59">Ch 8</text>
+  <rect x="390" y="100" width="150" height="44" rx="6" fill="#e8f6ef" stroke="#137a52" stroke-width="1.6"/><text x="465" y="119" text-anchor="middle" font-weight="700">Stability window</text><text x="465" y="134" text-anchor="middle" fill="#4a4f59">Ch 9 (core)</text>
+  <rect x="390" y="15" width="150" height="44" rx="6" fill="#f1edfa" stroke="#5b3fa6"/><text x="465" y="34" text-anchor="middle" font-weight="700">ML + statistics</text><text x="465" y="49" text-anchor="middle" fill="#4a4f59">Ch 10–15</text>
+  <rect x="390" y="185" width="150" height="44" rx="6" fill="#f1edfa" stroke="#5b3fa6"/><text x="465" y="204" text-anchor="middle" font-weight="700">Surfaces, MLIPs</text><text x="465" y="219" text-anchor="middle" fill="#4a4f59">Ch 15</text>
+  <rect x="570" y="85" width="82" height="74" rx="6" fill="#16181d"/><text x="611" y="115" text-anchor="middle" fill="#fff" font-weight="700">The</text><text x="611" y="130" text-anchor="middle" fill="#fff" font-weight="700">project</text><text x="611" y="146" text-anchor="middle" fill="#cfd3da">Ch 16–23</text>
+ </g>
+ <g stroke="#7a7f89" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+  <path d="M85 59 V98"/><path d="M85 144 V183"/><path d="M160 207 H198"/><path d="M275 185 V146"/><path d="M350 122 H388"/><path d="M160 122 C 250 80, 330 90, 392 112"/>
+  <path d="M540 122 H568"/><path d="M540 37 C 560 50, 570 70, 590 84"/><path d="M540 207 C 560 195, 570 175, 590 160"/><path d="M350 207 H388"/>
+ </g>
+</svg>
+<figcaption>Figure 0.1. Concept map. Arrows mean "you need this to understand that". Chapter 9 (the stability window) is where the battery, electrochemistry and thermodynamics strands meet.</figcaption>
+</figure>
+
+<h3>Reading paths</h3>
+<table>
+<tr><th>If you have…</th><th>Read</th></tr>
+<tr><td>One evening before a viva</td><td>Ch 0, 3, 9, 12, 16–20, then the viva questions in Ch 24</td></tr>
+<tr><td>A week</td><td>Everything in order; do the "Check yourself" boxes; run <span class="mono">simple_screen.py</span> and read its output against Ch 9</td></tr>
+<tr><td>A background in chemistry but not ML</td><td>Skim Part I; read Part III carefully (Ch 10–13)</td></tr>
+<tr><td>A background in ML but not chemistry</td><td>Read Part I and Part II carefully; skim Ch 10–11</td></tr>
+</table>
+
+<div class="box">
+<div class="t">Conventions used in this guide</div>
+<ul>
+<li>Potentials are in volts <b>versus Al</b> (an aluminium metal electrode in the same melt), written "V vs Al". 0 V is the plating potential.</li>
+<li>Energies are in eV (electron-volts). 1 eV per electron corresponds to 1 V. Energies "per atom" are divided by the number of atoms in the formula.</li>
+<li>Coloured boxes: <span class="pill a">blue</span> key idea, <span class="pill" style="background:#e8f6ef;color:#137a52">green</span> how the project uses it, <span class="pill b">amber</span> common confusion or caveat, <span class="pill c">violet</span> check yourself.</li>
+<li>Knowledge types from the project are marked <span class="pill a">A computed</span> <span class="pill b">B literature</span> <span class="pill c">C inferred</span> (explained in Ch 16).</li>
+</ul>
+</div>
+
+<!-- ============================ PART I ============================ -->
+<h1 class="part">Part I<br>The battery</h1>
+<p class="partsub">What a battery is, why aluminium is attractive and difficult, how the chloroaluminate electrolyte works, what makes a cell "dual-ion" and "anode-free", and the electrochemistry needed to read the literature the project is compared against.</p>
+
+<!-- ============================ CHAPTER 1 ============================ -->
+<h2 class="ch" id="ch1"><span class="num">1</span>Batteries in one chapter</h2>
+<p class="lead">A battery converts chemical free energy into electrical work. Everything in this project is about one component, the current collector at the negative electrode, so we start with what each component does.</p>
+
+<h3>1.1 The parts of a cell</h3>
+<ul>
+<li><b>Negative electrode</b> (conventionally called the "anode" in battery papers, even during charge). Holds the species that gives up electrons on discharge. In this project, aluminium metal.</li>
+<li><b>Positive electrode</b> ("cathode"). Accepts electrons on discharge. Here, graphite holding AlCl<sub>4</sub><sup>−</sup>.</li>
+<li><b>Electrolyte</b>. Conducts ions but not electrons, so electrons are forced through the external circuit, where they do work.</li>
+<li><b>Separator</b>. A porous film that stops the electrodes touching.</li>
+<li><b>Current collectors</b>. Thin conducting sheets (foil, mesh, coating) that carry electrons between the active material and the external wire. They should take no part in the chemistry. Making sure of that in a very corrosive electrolyte is the whole subject of this project.</li>
+</ul>
+
+<div class="box warn"><div class="t">Common confusion: anode and cathode</div>
+<p>Strictly, the anode is wherever oxidation happens, so the labels swap between charge and discharge. Battery papers ignore this and call the negative electrode the "anode" at all times. An "anodic current collector" therefore means the collector at the negative electrode. An "anodic limit" or "anodic stability" means something else: the potential above which a material is oxidised. Keep the two uses apart.</p></div>
+
+<h3>1.2 Charge, discharge and where the voltage comes from</h3>
+<p>On discharge, the reaction runs spontaneously ($\Delta G&lt;0$) and electrons flow through the circuit from negative to positive. On charge, an external source pushes them back and drives the reaction uphill. The open-circuit voltage is set by the free-energy change of the cell reaction:</p>
+$$ \Delta G = -nFE_{\text{cell}} $$
+<p>where $n$ is the number of electrons transferred per formula unit of reaction and $F = 96\,485$ C mol<sup>−1</sup> is the Faraday constant (the charge of one mole of electrons). Per single reaction event, the same law reads $\Delta G\,[\text{eV}] = -n\,E\,[\text{V}]$, which is why computational papers quote energies in eV and potentials in V interchangeably.</p>
+
+<h3>1.3 Capacity, energy and Coulombic efficiency</h3>
+<p><b>Faraday's law</b> links charge to mass. Plating $m$ grams of a metal with molar mass $M$ and charge $z$ needs $Q = mzF/M$ coulombs. For aluminium ($M = 26.98$ g/mol, $z = 3$):</p>
+$$ \frac{M_{\text{Al}}}{3F} = \frac{26.98}{3 \times 96\,485}\ \text{g C}^{-1} \;\Rightarrow\; 1\ \text{mAh} = 3.6\ \text{C} \leftrightarrow 0.336\ \text{mg Al}. $$
+<p>Spread over 1 cm² at the density of Al (2.70 g cm<sup>−3</sup>), this is a dense layer only <b>1.24 µm</b> thick per mAh cm<sup>−2</sup>. The specific capacity of Al metal is $3F/M \approx 2980$ mAh g<sup>−1</sup>, or about 8040 mAh cm<sup>−3</sup> by volume, which is higher than lithium's by volume. That is the main reason aluminium batteries are studied.</p>
+<ul>
+<li><b>Capacity</b> (mAh, or mAh g<sup>−1</sup> of active material): how much charge the cell stores.</li>
+<li><b>Energy</b> (Wh) = capacity × average voltage.</li>
+<li><b>Coulombic efficiency (CE)</b> = charge out on discharge ÷ charge in on charge, for one cycle. A CE of 99% means 1% of the charge, here 1% of the plated Al, is lost every cycle (trapped as "dead" Al, consumed by side reactions or locked into alloys).</li>
+<li><b>Cycle life</b>: cycles until capacity falls to a set fraction, often 80%.</li>
+</ul>
+
+<h3>1.4 Dendrites, dead metal and why plating is hard</h3>
+<p>When a metal is electroplated, it does not always form a smooth film. If deposition is uneven it can grow as needles or moss (<b>dendrites</b>). On stripping, parts of this deposit lose electrical contact and become "dead" metal that can never be recovered. How the first atoms nucleate on the substrate strongly affects whether the deposit is dense or mossy. This is the third substrate requirement, treated in Ch 15.</p>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Why must an electrolyte conduct ions but not electrons?</li>
+<li>A cell plates 2 mAh cm<sup>−2</sup> of Al. How thick is the deposit? (Answer: about 2.5 µm.)</li>
+<li>What does "anodic current collector" mean, and how is it different from "anodic stability"?</li></ol></div>
+
+<!-- ============================ CHAPTER 2 ============================ -->
+<h2 class="ch" id="ch2"><span class="num">2</span>Aluminium and chloroaluminate electrolytes</h2>
+<p class="lead">Aluminium is cheap, abundant and stores three electrons per atom, but it cannot be plated from water. The electrolyte that makes Al plating possible, a chloroaluminate ionic liquid, is also what attacks the current collector.</p>
+
+<h3>2.1 Why aluminium</h3>
+<ul>
+<li>The most abundant metal in the Earth's crust, cheap, and already produced and recycled at a huge scale.</li>
+<li>Three electrons per atom (Al<sup>3+</sup>), giving a very high volumetric capacity (≈ 8040 mAh cm<sup>−3</sup>).</li>
+<li>Safer to handle in air than lithium or sodium.</li>
+</ul>
+<h3>2.2 Why aluminium is difficult</h3>
+<ul>
+<li><b>Very negative standard potential</b> (Al<sup>3+</sup>/Al ≈ −1.66 V vs the standard hydrogen electrode). In water, hydrogen evolves long before aluminium can plate, so aqueous electrolytes cannot be used for Al deposition.</li>
+<li><b>Native oxide</b>. Al (and Ti, Cr…) is instantly covered by a thin, insulating oxide film in air. This is good for corrosion resistance but bad for a reversible electrode.</li>
+<li><b>Al<sup>3+</sup> is small and highly charged.</b> It binds solvent molecules and anions very strongly, so it rarely exists "free" and moves slowly. In a chloroaluminate melt it is always bound inside chloroaluminate anions.</li>
+</ul>
+
+<h3>2.3 Chloroaluminate ionic liquids</h3>
+<p>Mixing solid aluminium chloride with an organic chloride salt, most commonly 1-ethyl-3-methylimidazolium chloride ([EMIm]Cl), gives a liquid at room temperature: an <b>ionic liquid</b> made entirely of ions. The chemistry is a Lewis acid–base reaction. AlCl<sub>3</sub> is a Lewis acid (it accepts a chloride ion):</p>
+$$ \ce{AlCl3 + Cl- -> AlCl4-} \qquad\qquad \ce{AlCl4- + AlCl3 -> Al2Cl7-} $$
+<p>and in the melt the two anions are linked by the equilibrium $\ce{2AlCl4- <=> Al2Cl7- + Cl-}$. The <b>molar ratio</b> $r = n(\text{AlCl}_3)/n([\text{EMIm}]\text{Cl})$ decides which anions are present:</p>
+<table>
+<tr><th>Ratio r</th><th>Name</th><th>Main anions</th><th>Can Al be plated?</th></tr>
+<tr><td>&lt; 1</td><td>Lewis basic</td><td>Cl<sup>−</sup>, AlCl<sub>4</sub><sup>−</sup></td><td>No</td></tr>
+<tr><td>= 1</td><td>Neutral</td><td>AlCl<sub>4</sub><sup>−</sup></td><td>No (in practice)</td></tr>
+<tr><td>&gt; 1</td><td>Lewis acidic</td><td>AlCl<sub>4</sub><sup>−</sup>, Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup></td><td><b>Yes</b></td></tr>
+</table>
+<p>Only the acidic melt contains Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup>, and that is the species that is reduced to aluminium metal:</p>
+$$ \ce{4Al2Cl7- + 3e- <=> Al + 7AlCl4-} $$
+<p>Ratios between about 1.3 and 2 are typical in battery work; the corrosion tests the project compares against (Wang et al., 2018) used r = 2.0.</p>
+
+<div class="box key"><div class="t">Key idea: there is no free Al<sup>3+</sup></div>
+<p>The melt contains AlCl<sub>4</sub><sup>−</sup>, Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup> and [EMIm]<sup>+</sup>, but no bare Al<sup>3+</sup>. The plated species is therefore necessarily aluminium. You cannot "swap aluminium for another metal" and still have this battery. What you <i>can</i> change is the surface it plates onto. This is why the project screens substrates and not plated metals.</p></div>
+
+<h3>2.4 Why the melt is corrosive</h3>
+<p>The melt is a concentrated source of chlorine bound to aluminium. If a metal M on the electrode is held at a sufficiently positive potential, the melt can turn it into a chloride, releasing aluminium:</p>
+$$ \mathrm{M} + \tfrac{n}{3}\,\mathrm{AlCl_3} \;\longrightarrow\; \mathrm{MCl}_n + \tfrac{n}{3}\,\mathrm{Al} \qquad (\text{driven by the electrode potential}) $$
+<p>In practice the chloride MCl<sub>n</sub> usually dissolves or forms a complex with AlCl<sub>4</sub><sup>−</sup> (e.g. AlCuCl<sub>4</sub>), so the metal corrodes away. This "chlorination" reaction is exactly what the project's descriptor $\varphi_{\text{ox}}$ (Ch 9) computes. The melt also reacts violently with water, giving HCl. Real cells must be assembled in a dry glovebox.</p>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Why can Al not be plated from an aqueous solution?</li>
+<li>Write the species present in a melt with r = 1.5. Which one is reduced to Al?</li>
+<li>Why is screening the plated metal outside the project's scope?</li></ol></div>
+
+<!-- ============================ CHAPTER 3 ============================ -->
+<h2 class="ch" id="ch3"><span class="num">3</span>The dual-ion battery and the anode-free design</h2>
+<p class="lead">In a dual-ion battery both the cation side and the anion side of the electrolyte do work. In the anode-free variant the aluminium foil is removed, and the bare substrate takes its place.</p>
+
+<h3>3.1 The aluminium dual-ion battery (ADIB)</h3>
+<p>The modern aluminium–graphite battery was popularised by Lin et al. (<i>Nature</i>, 2015), who showed fast and stable cycling of an Al foil against graphite in AlCl<sub>3</sub>–[EMIm]Cl. On charge:</p>
+<ul>
+<li><b>Negative electrode:</b> $\ce{4Al2Cl7- + 3e- -> Al + 7AlCl4-}$ (aluminium is plated).</li>
+<li><b>Positive electrode:</b> $\mathrm{C}_n + \mathrm{AlCl_4^-} \rightarrow \mathrm{C}_n[\mathrm{AlCl_4}] + e^-$ (anions slide between the graphene layers of graphite, called intercalation, and the graphite is oxidised).</li>
+</ul>
+<p>Discharge reverses both. Cells give discharge plateaus at around 2 V. It is called <b>dual-ion</b> because anions (AlCl<sub>4</sub><sup>−</sup>, into graphite) and, through Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup>, aluminium both take part. A consequence noted by Kravchyk, Seno and Kovalenko (2020): the electrolyte is itself an active material, since Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup> is consumed on charge. So the amount of electrolyte limits the capacity, unlike in a lithium-ion cell.</p>
+
+<figure>
+<svg viewBox="0 0 660 300" width="100%">
+ <defs>
+  <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker>
+  <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c5cab"/></marker>
+  <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b45f06"/></marker>
+ </defs>
+ <!-- external circuit -->
+ <path d="M95 60 V30 H565 V60" fill="none" stroke="#16181d" stroke-width="1.5"/>
+ <rect x="300" y="18" width="60" height="24" rx="4" fill="#fff" stroke="#16181d"/><text x="330" y="34" text-anchor="middle" font-size="10" font-weight="700">charger</text>
+ <path d="M480 30 H400" stroke="#16181d" stroke-width="1.5" marker-end="url(#a2)"/><text x="440" y="24" text-anchor="middle" font-size="10">e⁻</text>
+ <path d="M260 30 H180" stroke="#16181d" stroke-width="1.5" marker-end="url(#a2)"/><text x="220" y="24" text-anchor="middle" font-size="10">e⁻</text>
+ <!-- substrate -->
+ <rect x="80" y="60" width="18" height="190" fill="#9aa0aa"/>
+ <rect x="98" y="60" width="12" height="190" fill="#b9d3f3"/>
+ <text x="89" y="268" text-anchor="middle" font-size="10" font-weight="700">substrate</text>
+ <text x="89" y="281" text-anchor="middle" font-size="9" fill="#4a4f59">(current collector)</text>
+ <text x="125" y="268" font-size="9" fill="#1c5cab">plated Al</text>
+ <!-- electrolyte -->
+ <rect x="110" y="60" width="420" height="190" fill="#fbfbf7" stroke="#d9dce2"/>
+ <text x="320" y="78" text-anchor="middle" font-size="10" fill="#4a4f59">AlCl₃ : [EMIm]Cl  (r &gt; 1)  ionic liquid</text>
+ <g font-size="10">
+  <circle cx="230" cy="120" r="17" fill="#fde7d4" stroke="#b45f06"/><text x="230" y="124" text-anchor="middle">Al₂Cl₇⁻</text>
+  <path d="M210 120 H125" stroke="#b45f06" stroke-width="1.4" marker-end="url(#a4)"/>
+  <circle cx="190" cy="190" r="17" fill="#e3eefc" stroke="#1c5cab"/><text x="190" y="194" text-anchor="middle">AlCl₄⁻</text>
+  <circle cx="400" cy="160" r="17" fill="#e3eefc" stroke="#1c5cab"/><text x="400" y="164" text-anchor="middle">AlCl₄⁻</text>
+  <path d="M420 160 H505" stroke="#1c5cab" stroke-width="1.4" marker-end="url(#a3)"/>
+  <circle cx="320" cy="215" r="17" fill="#eceef1" stroke="#7a7f89"/><text x="320" y="219" text-anchor="middle">EMIm⁺</text>
+  <circle cx="330" cy="120" r="17" fill="#e3eefc" stroke="#1c5cab"/><text x="330" y="124" text-anchor="middle">AlCl₄⁻</text>
+ </g>
+ <!-- graphite -->
+ <rect x="530" y="60" width="50" height="190" fill="#3b3f46"/>
+ <g stroke="#9aa0aa" stroke-width="1"><path d="M530 80 H580"/><path d="M530 100 H580"/><path d="M530 120 H580"/><path d="M530 140 H580"/><path d="M530 160 H580"/><path d="M530 180 H580"/><path d="M530 200 H580"/><path d="M530 220 H580"/><path d="M530 240 H580"/></g>
+ <g fill="#86b6ef"><circle cx="545" cy="110" r="4"/><circle cx="565" cy="150" r="4"/><circle cx="550" cy="190" r="4"/></g>
+ <text x="555" y="268" text-anchor="middle" font-size="10" font-weight="700">graphite</text>
+ <text x="555" y="281" text-anchor="middle" font-size="9" fill="#4a4f59">(AlCl₄⁻ intercalates)</text>
+ <text x="40" y="160" text-anchor="middle" font-size="10" font-weight="700" fill="#1c5cab" transform="rotate(-90 40 160)">NEGATIVE (−)</text>
+ <text x="620" y="160" text-anchor="middle" font-size="10" font-weight="700" fill="#a8322a" transform="rotate(90 620 160)">POSITIVE (+)</text>
+</svg>
+<figcaption>Figure 3.1. An anode-free ADIB during charge. Al<sub>2</sub>Cl<sub>7</sub><sup>−</sup> is reduced to Al on the bare substrate (left), releasing AlCl<sub>4</sub><sup>−</sup>. AlCl<sub>4</sub><sup>−</sup> intercalates into graphite (right). The project screens the grey substrate.</figcaption>
+</figure>
+
+<h3>3.2 What "anode-free" means</h3>
+<p>In a conventional ADIB the negative electrode is a thick Al foil (say 20 µm, which holds about 16 mAh cm<sup>−2</sup>). A cell cycling 1–4 mAh cm<sup>−2</sup> only uses 1.2–5 µm of it; the rest is dead weight. In an <b>anode-free</b> cell the foil is replaced by a thin, inert current collector, and all the aluminium that cycles comes from the electrolyte on the first charge. This saves mass and volume, and the cell can be assembled without handling Al metal.</p>
+<p>The price is that there is <b>no spare aluminium</b>. Any Al lost on a cycle is lost for good, so the capacity after $N$ cycles is</p>
+$$ Q_N = Q_0 \cdot \text{CE}^N . $$
+<p>With CE = 99%, only 37% of the capacity is left after 100 cycles; with 99.9%, 90% (the full table is in Ch 19). An anode-free cell only works if the plating/stripping efficiency on the substrate is extremely high. That is why the substrate matters so much.</p>
+
+<h3>3.3 Three things the substrate must survive</h3>
+<ol>
+<li><b>Chemical or electrochemical attack by the melt.</b> During plating the substrate sits near 0 V vs Al, covered by aluminium. After the last aluminium is stripped, the bare substrate is pushed to positive potentials. How far depends on the cell's discharge cut-off. Many metals are chlorinated there (Ch 2.4).</li>
+<li><b>Alloying with the deposited Al.</b> Al can react with the substrate to form intermetallic compounds (e.g. Al<sub>3</sub>Ni, Al<sub>2</sub>Cu, Al<sub>5</sub>W). Al locked in an intermetallic is not stripped back, so it is an irreversible loss, and the substrate itself changes. Cvetković et al. (2021) observed Al<sub>3</sub>V/AlV<sub>3</sub> forming during Al underpotential deposition on V.</li>
+<li><b>Nucleation and morphology.</b> Whether Al deposits as a dense film or as isolated islands and dendrites depends on how strongly Al bonds to the substrate (Zheng et al., <i>Nat. Energy</i> 2021).</li>
+</ol>
+
+<div class="box proj"><div class="t">In this project</div>
+<p>Requirement 1 → descriptor $\varphi_{\text{ox}}$ (anodic limit). Requirement 2 → descriptors $r_0$ and $\varphi_{\text{red}}$ (reaction with Al at the plating potential). Requirement 3 → descriptor $\Delta E_{\text{Al}}$ (Al adatom affinity; Phase 2). All three are computed, none are measured.</p></div>
+
+<h3>3.4 Positive versus negative current collectors: the research gap</h3>
+<p>Almost every current-collector study for ADIBs concerns the <b>positive</b> side, where the collector supporting the graphite must survive up to about 2–2.5 V vs Al. Mo, W, TiN, Cr<sub>2</sub>N and glassy carbon have been tested for this. The <b>negative</b> collector of an anode-free cell is a different experiment: it spends most of its life covered with Al near 0 V and meets high potentials only after complete stripping. The project's literature search (September 2026, limited to accessible full texts and abstracts) found no systematic screen of negative-side substrates across materials classes. That is the gap.</p>
+<p>The <i>chemistry</i> of anodic attack (substrate + melt → chloride) is the same on both sides, which is why positive-side corrosion onsets can be used to test the computed $\varphi_{\text{ox}}$, as long as the electrode side is recorded (the project's literature table has an <span class="mono">electrode_side</span> column for this).</p>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>Why does an anode-free cell punish a low Coulombic efficiency much more than a cell with an Al foil?</li>
+<li>Name the three substrate requirements and the descriptor the project uses for each.</li>
+<li>Why can corrosion tests of <i>positive</i> collectors be used to validate a descriptor for <i>negative</i> collectors?</li></ol></div>
+
+<!-- ============================ CHAPTER 4 ============================ -->
+<h2 class="ch" id="ch4"><span class="num">4</span>Electrochemistry you need</h2>
+<p class="lead">Enough electrochemistry to read a cyclic voltammogram, understand what a "corrosion onset at 0.62 V vs Al" means, and see the difference between thermodynamic and kinetic stability, a distinction the project's main conclusion depends on.</p>
+
+<h3>4.1 Potentials and reference electrodes</h3>
+<p>Only potential <i>differences</i> can be measured, so every potential is quoted against a reference electrode. Aqueous chemistry uses the standard hydrogen electrode (SHE). In chloroaluminate melts the natural reference is an <b>aluminium wire in the same melt</b>, written "vs Al/Al(III)", "vs Al<sup>3+</sup>/Al" or, in the project's code, "vs Al/AlCl<sub>3</sub>". On this scale aluminium plates at 0 V by definition, and everything positive of 0 V is a potential at which Al metal would be stripped.</p>
+
+<h3>4.2 Free energy and potential</h3>
+<p>For a reaction transferring $n$ electrons, the equilibrium potential is $E = -\Delta G/(nF)$. The project uses the per-event form: if converting a substrate into its chloride costs $\Delta G$ eV per formula unit and moves $n$ electrons, the potential at which the reaction becomes favourable is $\Delta G / n$ volts. The <b>Nernst equation</b> adds the effect of concentrations (activities $a$):</p>
+$$ E = E^\circ - \frac{RT}{nF}\ln Q, \qquad Q = \prod a_i^{\nu_i}. $$
+<p>At room temperature $RT/F \approx 25.7$ mV, so changing an activity tenfold shifts a one-electron potential by about 59 mV. This is why the project says the neglected AlCl<sub>3</sub> activity in an acidic melt matters only at the level of "tens of mV".</p>
+
+<h3>4.3 Thermodynamics versus kinetics</h3>
+<p>Thermodynamics says whether a reaction <i>can</i> happen; kinetics says how fast it happens. A reaction can be favourable and still be negligibly slow. This is the most important distinction in the whole project.</p>
+<ul>
+<li><b>Overpotential</b> $\eta = E - E_{\text{eq}}$: the extra potential needed to drive a reaction at a measurable rate. Butler–Volmer kinetics gives current $i \propto e^{\alpha nF\eta/RT} - e^{-(1-\alpha)nF\eta/RT}$, so at small $\eta$ almost nothing happens.</li>
+<li><b>Passivation</b>: a thin, dense, insoluble product layer (often an oxide or nitride) separates the metal from the electrolyte and stops further reaction. Ti, Al and Cr are protected this way. TiN and Cr<sub>2</sub>N are thought to be protected by surface layers too.</li>
+</ul>
+
+<div class="box key"><div class="t">Key idea: a thermodynamic bound is one-sided</div>
+<p>If thermodynamics says corrosion is <i>impossible</i> below some potential, a measurement should never find corrosion well below it. But a material may survive well <i>above</i> it if kinetics or a passive film protects it. A computed corrosion potential is therefore a <b>lower bound</b> on the measured one, not a prediction of it. The project's validation rules (Ch 18) follow directly from this.</p></div>
+
+<h3>4.4 Cyclic voltammetry and the "onset potential"</h3>
+<p>In cyclic voltammetry (CV) the potential of a working electrode is swept linearly back and forth while the current is recorded. A material held in the melt shows almost no current until its oxidation begins, then the anodic current rises sharply. The potential where it starts to rise is the <b>onset of oxidation</b>. Wang et al. (2018) report onsets of 0.62 V (Cr), 0.92 V (stainless steel), 1.0 V (Al) and 1.1 V (Ti) vs Al in AlCl<sub>3</sub>:[EMIm]Cl = 2. They also report that TiN and Cr<sub>2</sub>N are stable up to the electrolyte's own decomposition limit, about 2.5 V. These are the numbers the project validates against.</p>
+
+<figure>
+<svg viewBox="0 0 640 210" width="92%">
+ <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16181d"/></marker></defs>
+ <path d="M60 180 H610" stroke="#16181d" marker-end="url(#a5)"/><path d="M60 180 V20" stroke="#16181d" marker-end="url(#a5)"/>
+ <text x="600" y="198" font-size="10" text-anchor="end">potential vs Al (V)</text>
+ <text x="20" y="100" font-size="10" transform="rotate(-90 20 100)" text-anchor="middle">anodic current</text>
+ <g font-size="9" fill="#4a4f59"><text x="60" y="194" text-anchor="middle">0</text><text x="185" y="194" text-anchor="middle">0.5</text><text x="310" y="194" text-anchor="middle">1.0</text><text x="435" y="194" text-anchor="middle">1.5</text><text x="560" y="194" text-anchor="middle">2.0</text></g>
+ <path d="M60 177 L200 176 C 215 175, 225 160, 240 120 C 250 90, 256 60, 262 30" fill="none" stroke="#eb6834" stroke-width="2.2"/>
+ <text x="268" y="40" font-size="10" fill="#b45f06">Cr: onset ≈ 0.62 V</text>
+ <path d="M60 177 L330 176 C 345 175, 352 160, 365 120 C 372 95, 378 65, 384 30" fill="none" stroke="#1c5cab" stroke-width="2.2"/>
+ <text x="390" y="40" font-size="10" fill="#1c5cab">Ti: onset ≈ 1.1 V</text>
+ <path d="M60 177 L600 175" fill="none" stroke="#137a52" stroke-width="2.2"/>
+ <text x="600" y="168" font-size="10" fill="#137a52" text-anchor="end">TiN: flat to ≥ 2.5 V</text>
+ <line x1="215" y1="180" x2="215" y2="170" stroke="#b45f06"/><line x1="335" y1="180" x2="335" y2="170" stroke="#1c5cab"/>
+</svg>
+<figcaption>Figure 4.1. Schematic anodic sweeps (shapes illustrative, onsets from Wang et al. 2018). The onset is where the oxidation current takes off.</figcaption>
+</figure>
+
+<h3>4.5 Deposition, alloying and nucleation</h3>
+<ul>
+<li><b>Underpotential deposition (UPD)</b>: a metal deposits on a foreign substrate at a potential <i>positive</i> of its own bulk deposition potential, because bonding to the substrate is stronger than bonding to itself. UPD often signals that an alloy or surface compound forms (as with Al on V).</li>
+<li><b>Intermetallic formation</b>: a reaction such as $\ce{3Al + Ni -> Al3Ni}$ is thermodynamically downhill, so at the plating potential the plated Al can diffuse into the substrate and react with it.</li>
+<li><b>Nucleation modes</b>: if the deposit binds strongly to the substrate (wets it), it grows layer by layer (Frank–van der Merwe). If it binds weakly, it grows as 3D islands (Volmer–Weber). A rough necessary condition for layer growth (Bauer's criterion) is $\gamma_{\text{substrate}} \ge \gamma_{\text{deposit}} + \gamma_{\text{interface}}$.</li>
+<li><b>Coulombic efficiency of plating/stripping</b> is usually measured by plating a fixed charge of Al onto the substrate, stripping it to a cut-off, and comparing the charges.</li>
+</ul>
+
+<div class="box check"><div class="t">Check yourself</div>
+<ol><li>A computed corrosion bound is 0.1 V but Ti survives to 1.1 V in experiment. Is the model wrong? (No: a lower bound allows this. Explain why.)</li>
+<li>What would count as a real contradiction of a lower bound?</li>
+<li>What does UPD of Al on a substrate suggest about that substrate?</li></ol></div>
