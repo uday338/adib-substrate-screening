@@ -1,51 +1,34 @@
-"""End-semester deck (12 slides): Phase 1 as a one-slide recap, Phase 1b and Phase 2 in detail.
+"""End-semester deck v3: 13 slides, visual and number-led.
 
-    python docs/endsem_deck/make_figures.py   # charts, from results/
-    python docs/endsem_deck/make_deck.py      # -> docs/BTP_EndSem_Uday_2023CH11201.pptx
+    python docs/endsem_deck/make_figures.py   # illustrations and charts (from results/)
+    python docs/endsem_deck/make_deck.py      # -> docs/BTP_EndSem_Uday_2023CH11201_v3.pptx
 """
 from pathlib import Path
 
-import pandas as pd
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RES = ROOT / "results"
 
-BG, CARD, LINE = "101318", "181C23", "2A303A"
-TXT, MUTED, DIM = "F4F4F5", "9CA3AF", "4B5563"
-AMBER, SILVER, DEEP = "F2A93B", "B8C4D6", "C2410C"
-LIGHT, BODY, SEMI = "Segoe UI Light", "Segoe UI", "Segoe UI Semibold"
-N_SLIDES = 12
+BG, CARD, LINE = "101318", "1A1F27", "2E3540"
+TXT, BODY, MUTED, DIM = "FFFFFF", "E5E7EB", "B6BDC7", "5B6473"
+AMBER, SILVER, RUST = "F2A93B", "C9D3E0", "C2410C"
+LIGHT, SEMIL, REG, SEMI = "Segoe UI Light", "Segoe UI Semilight", "Segoe UI", "Segoe UI Semibold"
+N = 13
 
 
 def rgb(h):
     return RGBColor.from_string(h)
 
 
-def runs_of(s, **opt):
-    """'TiB2' style chemistry: digits after a letter become subscripts."""
-    out, buf = [], ""
-    for i, ch in enumerate(s):
-        if ch.isdigit() and i > 0 and (s[i - 1].isalpha() or s[i - 1] == ")") and opt.get("chem", True):
-            if buf:
-                out.append((buf, dict(opt)))
-                buf = ""
-            out.append((ch, {**opt, "sub": True}))
-        else:
-            buf += ch
-    if buf:
-        out.append((buf, dict(opt)))
-    return out
-
-
-def T(slide, x, y, w, h, paras, size=15, color=TXT, font=BODY, bold=False, align=PP_ALIGN.LEFT,
-      anchor=MSO_ANCHOR.TOP, after=0, line=None, italic=False, spacing=None):
-    """paras: str | list of paragraphs; paragraph = str | list of (text, opts)."""
+def T(slide, x, y, w, h, paras, size=16, color=BODY, font=REG, align=PP_ALIGN.LEFT,
+      anchor=MSO_ANCHOR.TOP, after=0, line=None):
+    """paras: str | list of paragraphs; a paragraph is str | list of (text, opts)."""
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -57,27 +40,18 @@ def T(slide, x, y, w, h, paras, size=15, color=TXT, font=BODY, bold=False, align
         p.space_after = Pt(after)
         if line:
             p.line_spacing = line
-        segs = [(para, {})] if isinstance(para, str) else para
-        for text, o in segs:
+        for text, o in ([(para, {})] if isinstance(para, str) else para):
             r = p.add_run()
             r.text = text
             f = r.font
             f.name = o.get("font", font)
             f.size = Pt(o.get("size", size))
-            f.bold = o.get("bold", bold)
-            f.italic = o.get("italic", italic)
+            f.bold = False
             f.color.rgb = rgb(o.get("color", color))
-            if o.get("sub"):
-                r.font._element.set("baseline", "-25000")
-            if o.get("sup"):
-                r.font._element.set("baseline", "30000")
-            sp = o.get("spacing", spacing)
-            if sp:
-                r.font._element.set("spc", str(sp))
     return tb
 
 
-def shape(slide, kind, x, y, w, h, fill=None, line=None, lw=1.0):
+def shape(slide, kind, x, y, w, h, fill=None, line=None, lw=1.0, dash=False):
     s = slide.shapes.add_shape(kind, Inches(x), Inches(y), Inches(w), Inches(h))
     s.shadow.inherit = False
     if fill:
@@ -88,6 +62,8 @@ def shape(slide, kind, x, y, w, h, fill=None, line=None, lw=1.0):
     if line:
         s.line.color.rgb = rgb(line)
         s.line.width = Pt(lw)
+        if dash:
+            s.line.dash_style = 4
     else:
         s.line.fill.background()
     return s
@@ -95,24 +71,24 @@ def shape(slide, kind, x, y, w, h, fill=None, line=None, lw=1.0):
 
 def card(slide, x, y, w, h, fill=CARD, line=LINE):
     s = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, fill, line, 0.75)
-    s.adjustments[0] = 0.06
+    s.adjustments[0] = 0.05
     return s
 
 
-def arc(slide, cx, cy, d, frac, color, thick=0.12, start=270):
-    """Ring segment: fraction `frac` of a circle, clockwise from 12 o'clock."""
-    s = shape(slide, MSO_SHAPE.BLOCK_ARC, cx - d / 2, cy - d / 2, d, d, color)
-    end = (start + 360 * min(frac, 0.9999)) % 360
-    s.adjustments[0] = start * 60000 / 100000
-    s.adjustments[1] = end * 60000 / 100000
-    s.adjustments[2] = thick
-    return s
+def pill(slide, x, y, w, h, text, size=14, filled=False, color=AMBER):
+    s = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, h, color if filled else None, color, 1.25)
+    s.adjustments[0] = 0.5
+    T(slide, x, y, w, h, text, size=size, font=SEMI, color=BG if filled else color, align=PP_ALIGN.CENTER,
+      anchor=MSO_ANCHOR.MIDDLE)
 
 
-def ring(slide, cx, cy, d, frac, color, track=LINE, thick=0.12):
-    arc(slide, cx, cy, d, 0.9999, track, thick)
-    if frac > 0:
-        arc(slide, cx, cy, d, frac, color, thick)
+def arrow(slide, x1, y1, x2, y2, color=MUTED, w=2.0):
+    c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+    c.line.color.rgb = rgb(color)
+    c.line.width = Pt(w)
+    ln = c.line._get_or_add_ln()
+    ln.append(ln.makeelement(qn("a:tailEnd"), {"type": "triangle", "w": "med", "len": "med"}))
+    return c
 
 
 def pic(slide, name, x, y, w=None, h=None):
@@ -124,395 +100,341 @@ def pic(slide, name, x, y, w=None, h=None):
     return slide.shapes.add_picture(str(HERE / name), Inches(x), Inches(y), **kw)
 
 
-def new_slide(prs, kicker=None, title=None, page=None):
+def stat(slide, x, y, w, big, label, color=TXT, size=36, lsize=14.5, gap=None):
+    T(slide, x, y, w, 0.75, big, size=size, font=SEMIL, color=color)
+    T(slide, x, y + (gap if gap is not None else size / 46 + 0.02), w, 0.9, label, size=lsize, color=MUTED)
+
+
+def blank(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     s.background.fill.solid()
     s.background.fill.fore_color.rgb = rgb(BG)
-    if kicker:
-        T(s, 0.7, 0.42, 9, 0.3, kicker, size=11.5, color=AMBER, font=SEMI, spacing=200)
-    if title:
-        T(s, 0.7, 0.72, 11.9, 0.9, title, size=34, font=LIGHT, color=TXT)
-    if page:
-        T(s, 0.7, 7.02, 7, 0.25, "U. P. Singh  ·  CLD 411  ·  end-semester review", size=9, color=DIM)
-        T(s, 11.13, 7.02, 1.5, 0.25, f"{page:02d} / {N_SLIDES:02d}", size=9, color=DIM, align=PP_ALIGN.RIGHT)
     return s
+
+
+def new_slide(prs, label, title, page):
+    s = blank(prs)
+    T(s, 0.7, 0.36, 9, 0.32, label, size=13, font=SEMI, color=AMBER)
+    T(s, 0.7, 0.66, 11.95, 0.75, title, size=30, font=SEMI, color=TXT)
+    T(s, 0.7, 7.05, 7, 0.25, "Uday Pratap Singh  ·  CLD 411 end-semester review", size=10, color=DIM)
+    T(s, 11.13, 7.05, 1.5, 0.25, f"{page} / {N}", size=10, color=DIM, align=PP_ALIGN.RIGHT)
+    return s
+
+
+def icon(slide, x, y, state, d=0.36):
+    """state: True pass, False fail, None undecided."""
+    if state is True:
+        shape(slide, MSO_SHAPE.OVAL, x, y, d, d, AMBER)
+        T(slide, x, y, d, d, "✓", size=13, font="Segoe UI Symbol", color=BG, align=PP_ALIGN.CENTER,
+          anchor=MSO_ANCHOR.MIDDLE)
+    elif state is False:
+        shape(slide, MSO_SHAPE.OVAL, x, y, d, d, None, DIM, 1.25)
+        T(slide, x, y, d, d, "✕", size=11, font="Segoe UI Symbol", color=DIM, align=PP_ALIGN.CENTER,
+          anchor=MSO_ANCHOR.MIDDLE)
+    else:
+        shape(slide, MSO_SHAPE.OVAL, x, y, d, d, None, MUTED, 1.25)
+        T(slide, x, y, d, d, "?", size=13, font=SEMI, color=MUTED, align=PP_ALIGN.CENTER,
+          anchor=MSO_ANCHOR.MIDDLE)
 
 
 def notes(s, text):
     s.notes_slide.notes_text_frame.text = text
 
 
-def tag(slide, x, y, w, text, color=AMBER):
-    p = shape(slide, MSO_SHAPE.ROUNDED_RECTANGLE, x, y, w, 0.34, None, color, 1.0)
-    p.adjustments[0] = 0.5
-    T(slide, x, y, w, 0.34, text, size=11, color=color, font=SEMI, align=PP_ALIGN.CENTER,
-      anchor=MSO_ANCHOR.MIDDLE)
-
-
 def main():
-    gnn = pd.read_csv(RES / "gnn_model_comparison.csv")
-    summ = pd.read_csv(RES / "surface_summary.csv")
-    cand = pd.read_csv(RES / "screening_candidates.csv").set_index("material_id")
-    piv = summ.pivot(index="substrate", columns="model", values="Delta_Al")
-    lab = summ.drop_duplicates("substrate").set_index("substrate")["label_both_models"]
-
-    def r2(model, split):
-        return gnn[(gnn.model == model) & (gnn.split == split)]["R2"].item()
-
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
 
-    # 1 ---- title ------------------------------------------------------------
-    s = new_slide(prs)
-    s.shapes.add_picture(str(HERE / "iitd_logo.png"), Inches(0.7), Inches(0.55), height=Inches(0.75))
-    T(s, 1.6, 0.62, 6, 0.6, [[("CLD 411  ·  B.TECH PROJECT", {"font": SEMI, "color": AMBER, "spacing": 200,
-                                                           "size": 11.5})],
-                             [("End-semester review  ·  27 November 2026", {"color": MUTED, "size": 12})]])
-    T(s, 0.7, 1.9, 7.6, 2.6, [[("Where should", {})], [("aluminium plate?", {"color": AMBER})]],
-      size=60, font=LIGHT, line=0.95)
-    T(s, 0.7, 4.3, 6.6, 0.9, "Physics-informed screening of current collectors for anode-free "
-      "aluminium dual-ion batteries", size=17, color=MUTED, line=1.1)
-    pic(s, "fig_structure.png", 7.6, 1.45, w=5.4)
-    T(s, 7.75, 4.0, 5.2, 0.3, "Al atoms on a TiB₂ surface, the system this work predicts", size=10.5,
-      color=DIM, italic=True)
-    shape(s, MSO_SHAPE.RECTANGLE, 0.7, 5.6, 11.93, 0.012, LINE)
-    T(s, 0.7, 5.85, 6, 0.8, [[("Uday Pratap Singh", {"font": SEMI, "size": 16})],
-                             [("2023CH11201  ·  Chemical Engineering, IIT Delhi", {"color": MUTED, "size": 12.5})]])
-    T(s, 7.6, 5.85, 5.0, 0.8, [[("Supervisor", {"color": MUTED, "size": 12.5})],
-                               [("Prof. Anil Verma", {"font": SEMI, "size": 16})]])
-    notes(s, "[0:00–0:15] Good morning. I'm Uday Pratap Singh, supervised by Prof. Anil Verma. My project asks a "
-             "simple question with a hard answer: in an anode-free aluminium battery, what should the aluminium "
-             "be plated on?")
+    # 1 ---- title -----------------------------------------------------------------
+    s = blank(prs)
+    s.shapes.add_picture(str(HERE / "iitd_logo.png"), Inches(0.7), Inches(0.55), height=Inches(0.85))
+    T(s, 1.75, 0.62, 6.5, 0.9, [[("CLD 411  ·  B.Tech Project", {"font": SEMI, "color": AMBER, "size": 15})],
+                                [("End-semester review  ·  27 November 2026", {"color": MUTED, "size": 14})]])
+    T(s, 0.7, 1.85, 6.7, 2.7, [[("Substrate Screening", {})],
+                               [("for ", {}), ("Anode-Free", {"color": AMBER})],
+                               [("Aluminium Batteries", {})]], size=40, font=SEMI, color=TXT, line=1.0)
+    T(s, 0.7, 4.6, 6.6, 0.5, "Thermodynamics  ·  neural networks  ·  surface chemistry", size=17, color=MUTED)
+    pic(s, "fig_cell.png", 7.5, 1.2, w=5.4)
+    shape(s, MSO_SHAPE.RECTANGLE, 0.7, 5.85, 11.93, 0.015, LINE)
+    T(s, 0.7, 6.05, 6.3, 0.8, [[("Uday Pratap Singh", {"font": SEMI, "size": 18, "color": TXT})],
+                               [("2023CH11201  ·  Chemical Engineering, IIT Delhi", {"size": 13.5,
+                                                                                    "color": MUTED})]])
+    T(s, 7.5, 6.05, 5.1, 0.8, [[("Supervisor", {"size": 13.5, "color": MUTED})],
+                               [("Prof. Anil Verma", {"font": SEMI, "size": 18, "color": TXT})]])
+    notes(s, "[0:00–0:20] Good morning. I'm Uday Pratap Singh, supervised by Prof. Anil Verma. In an anode-free "
+             "aluminium battery, aluminium is plated straight onto a bare current collector. My project finds which "
+             "material that collector should be made of. This picture is the cell: graphite on the right, the "
+             "chloroaluminate melt in the middle, and on the left the substrate, the question mark, which is what "
+             "I screen.")
 
-    # 2 ---- problem ------------------------------------------------------------
-    s = new_slide(prs, "THE PROBLEM", "No foil, so the current collector must do three jobs", 2)
-    stack = [("graphite (+)", "374151", 0.85), ("AlCl₃ : [EMIm]Cl melt", "7C4A1E", 1.55),
-             ("plated Al", "9CA3AF", 0.45), ("substrate (−) ?", None, 0.85)]
-    y = 1.95
-    for name, col, h in stack:
-        if col:
-            shape(s, MSO_SHAPE.RECTANGLE, 0.7, y, 3.6, h, col)
-        else:
-            shape(s, MSO_SHAPE.RECTANGLE, 0.7, y, 3.6, h, None, AMBER, 1.5).line.dash_style = 4
-        T(s, 0.7, y, 3.6, h, name, size=13, font=SEMI, color=AMBER if not col else ("111318" if col == "9CA3AF"
-                                                                                else TXT),
-          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-        y += h + 0.04
-    T(s, 0.7, 5.85, 3.8, 0.9, [[("4 Al", {}), ("2", {"sub": True}), ("Cl", {}), ("7", {"sub": True}),
-                                ("⁻ + 3e⁻ → Al + 7 AlCl", {}), ("4", {"sub": True}), ("⁻", {})],
-                               [("Al is plated on the first charge, stripped on discharge.", {"color": MUTED,
-                                                                                             "size": 12})]],
-      size=14)
-    jobs = [("01", "Survive the melt", "After all Al is stripped, the bare collector sits positive of Al, "
-             "where most metals are chlorinated.", "bulk thermodynamics · Phase 1"),
-            ("02", "Not alloy with Al", "Any Al locked into an intermetallic (Al₃Ni, Al₂Cu, Al₅W) is lost "
-             "capacity, for good.", "bulk thermodynamics · Phase 1"),
-            ("03", "Let Al wet it", "Al must spread as a dense layer, not grow as islands and dendrites.",
-             "surface chemistry · Phase 2")]
-    for i, (n, head, body, src) in enumerate(jobs):
-        y = 1.95 + i * 1.58
-        T(s, 5.0, y - 0.08, 1.2, 0.9, n, size=40, font=LIGHT, color=AMBER)
-        T(s, 6.25, y, 4.0, 0.4, head, size=19, font=SEMI)
-        T(s, 6.25, y + 0.45, 6.4, 0.75, body, size=13.5, color=MUTED)
-        T(s, 10.4, y + 0.04, 2.25, 0.3, src, size=10.5, color=SILVER, align=PP_ALIGN.RIGHT)
-    notes(s, "[0:15–1:00] In an anode-free cell there is no aluminium foil: aluminium is plated from the "
-             "chloroaluminate melt onto a bare current collector and stripped again. The collector therefore has "
-             "three jobs. It must survive the melt once all aluminium is stripped; it must not alloy with the "
-             "plated aluminium, because that aluminium never comes back; and aluminium must wet it, so that it "
-             "grows as a dense layer. The first two are bulk thermodynamics, which I did before mid-semester. "
-             "The third is surface chemistry, which is the main new work.")
+    # 2 ---- motivation --------------------------------------------------------------
+    s = new_slide(prs, "Motivation", "Most of an aluminium foil anode is never used", 2)
+    pic(s, "fig_thickness.png", 0.6, 1.75, w=6.8)
+    T(s, 0.7, 4.75, 6.6, 1.6, [[("Anode-free cell: ", {"font": SEMI, "color": TXT}),
+                                ("no foil. Al is plated straight onto a bare current collector on charge and "
+                                 "stripped on discharge.", {})],
+                               [("The foil also corrodes in acidic chloroaluminate melts.", {"color": MUTED,
+                                                                                            "size": 14.5})]],
+      size=17, after=8)
+    stat(s, 8.2, 1.7, 4.4, "2980 mAh g⁻¹", "capacity of aluminium: 3 electrons per atom", color=AMBER)
+    stat(s, 8.2, 3.25, 4.4, "1.24 µm", "of Al plated for every 1 mAh cm⁻²")
+    stat(s, 8.2, 4.8, 4.4, "16 mAh cm⁻²", "stored in a 20 µm foil, far more than a cell cycles")
+    notes(s, "[0:20–0:55] Why anode-free? Aluminium stores 2980 milliamp-hours per gram, three electrons per atom. "
+             "By Faraday's law, one milliamp-hour per square centimetre is only 1.24 micrometres of aluminium, but "
+             "a typical 20 micrometre foil holds 16. So at 1 to 4 milliamp-hours, 75 to 94 percent of the foil is "
+             "never used. It is dead weight, and it also corrodes in acidic melts. The anode-free design removes "
+             "it and plates aluminium straight onto a bare current collector.")
 
-    # 3 ---- Phase 1 recap ----------------------------------------------------
-    s = new_slide(prs, "PHASE 1 · RECAP (MID-SEMESTER)", "Bulk screen: no metal works, five borides do", 3)
-    pic(s, "fig_pareto.png", 0.55, 1.7, w=6.6)
-    T(s, 0.7, 5.95, 6.4, 0.6, "Each point is a stable, metallic composition from Materials Project: its "
-      "anodic limit against its reactivity with Al at 0 V.", size=11, color=MUTED, italic=True)
-    facts = [("830", "MP entries in 67 systems, grand-potential stability windows; every threshold fixed "
-              "before any result"),
-             ("0", "compositions are both stable to 1 V and inert to Al. Metals alloy; inert ones corrode "
-              "earlier"),
-             ("5", "borides are inert to Al with φox 0.6–0.9 V: TiB₂, VB₂, CrB₄, TaB₂, V₂B₃"),
-             ("0.93", "R² of a formula-only random forest on unseen systems (0.63 on unseen elements), "
-              "so ML is not used to rank")]
-    for i, (big, txt) in enumerate(facts):
-        y = 1.75 + i * 1.22
-        T(s, 7.55, y - 0.12, 1.65, 0.8, big, size=40, font=LIGHT, color=AMBER if i == 2 else TXT)
-        T(s, 9.25, y, 3.4, 1.05, txt, size=13, color=MUTED)
-    notes(s, "[1:00–1:50] Briefly, what I showed at mid-semester. I screened 830 Materials Project entries, "
-             "computing for each a stability window in the melt from grand-potential phase diagrams, with all "
-             "thresholds fixed in advance. The computed anodic limit behaved as a lower bound against the "
-             "literature. The key outcome: no composition is both stable to 1 V and inert to aluminium, but "
-             "five transition-metal borides are inert to aluminium with limits of 0.6 to 0.9 V. A formula-only "
-             "random forest generalised to unseen chemical systems, R-squared 0.93, but not to unseen "
-             "elements, 0.63. That left two questions: can deep learning do better, and do the borides pass "
-             "the third, surface requirement?")
+    # 3 ---- the three jobs ------------------------------------------------------------
+    s = new_slide(prs, "The problem", "The current collector must do three jobs", 3)
+    jobs = [("fig_job1.png", "Survive the melt", "After all Al is stripped, it sits where most metals are "
+             "chlorinated.", "Phase 1 · bulk"),
+            ("fig_job2.png", "Not alloy with Al", "Al locked into an alloy (Al₃Ni, Al₅W) never comes back.",
+             "Phase 1 · bulk"),
+            ("fig_job3.png", "Let Al plate evenly", "Al must grow as a dense layer, not as islands or "
+             "dendrites.", "Phase 2 · surface")]
+    for i, (img, head, desc, tag) in enumerate(jobs):
+        x = 0.7 + i * 4.12
+        pic(s, img, x, 1.65, w=3.7)
+        T(s, x, 4.35, 3.7, 0.5, [[(f"{i + 1}   ", {"color": AMBER, "font": SEMIL, "size": 24}),
+                                  (head, {})]], size=21, font=SEMI, color=TXT, anchor=MSO_ANCHOR.MIDDLE)
+        T(s, x, 4.98, 3.7, 0.9, desc, size=15.5, color=MUTED)
+        pill(s, x, 6.05, 2.25, 0.4, tag, size=13)
+    notes(s, "[0:55–1:35] Without the foil, the collector has three jobs. First, survive the melt: once all "
+             "aluminium is stripped, the bare collector sits at a potential where most metals are chlorinated and "
+             "dissolve. Second, it must not alloy with the plated aluminium, because aluminium locked in an alloy "
+             "never comes back. Third, aluminium must plate on it as a dense layer, not as islands and dendrites. "
+             "The first two are bulk thermodynamics, done before mid-semester. The third is surface chemistry, the "
+             "main new work.")
 
-    # 4 ---- GNN method -------------------------------------------------------
-    s = new_slide(prs, "PHASE 1b · DEEP LEARNING", "A graph neural network that reads only the formula", 4)
-    T(s, 0.7, 1.65, 11.9, 0.7, "Can deep learning beat the random forest on chemistry it has never seen, and "
-      "tell when it is unsure?", size=17, color=MUTED)
-    # graph diagram
-    for x, el, frac, col in [(1.0, "Ti", "1/3", "4B5563"), (2.9, "B", "2/3", DEEP)]:
-        shape(s, MSO_SHAPE.OVAL, x, 2.75, 1.2, 1.2, col)
-        T(s, x, 2.75, 1.2, 1.2, el, size=26, font=LIGHT, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-        T(s, x - 0.2, 4.05, 1.6, 0.3, f"fraction {frac}", size=11.5, color=MUTED, align=PP_ALIGN.CENTER)
-    shape(s, MSO_SHAPE.RECTANGLE, 2.2, 3.34, 0.7, 0.025, SILVER)
-    T(s, 0.7, 4.45, 3.8, 0.6, "each element = 21 physical properties (electronegativity, radii, valence "
-      "electrons, …)", size=11.5, color=MUTED, italic=True)
-    steps = [("message passing", "3 layers; elements update from each other, weighted by fraction"),
-             ("pool", "one vector per formula"),
-             ("output", "formation energy μ and its variance σ²")]
-    for i, (h, b) in enumerate(steps):
-        x = 4.9 + i * 2.65
-        card(s, x, 2.6, 2.4, 1.6)
-        T(s, x + 0.2, 2.75, 2.0, 0.4, h, size=15, font=SEMI, color=AMBER if i == 2 else TXT)
-        T(s, x + 0.2, 3.2, 2.05, 0.95, b, size=12, color=MUTED)
-        if i < 2:
-            T(s, x + 2.4, 3.15, 0.25, 0.4, "›", size=22, color=DIM, align=PP_ALIGN.CENTER)
-    T(s, 4.9, 4.35, 7.7, 0.4, "× 5 independently trained networks: σ² = each network's own σ² + their "
-      "disagreement", size=12.5, color=SILVER)
-    facts = [("Same test as Phase 1", "Same 1,566 entries, splits and paired group bootstrap. The random "
-              "forest reproduces exactly: 0.966 / 0.931 / 0.634."),
-             ("Built-in control", "A one-hot version learns an embedding per element instead. A held-out "
-              "element's embedding is never trained."),
-             ("1,050 networks, 1 h", "All trained at once with torch.func.vmap on the laptop's RTX 3050. "
-              "Hyperparameters fixed before any result.")]
-    for i, (h, b) in enumerate(facts):
-        x = 0.7 + i * 4.05
-        T(s, x, 5.2, 3.75, 0.35, h, size=14, font=SEMI)
-        T(s, x, 5.58, 3.75, 1.2, b, size=12, color=MUTED)
-    notes(s, "[1:50–2:35] After mid-semester I tested deep learning. This graph network reads only the formula, "
-             "so like the random forest it could screen materials outside Materials Project. Each element is a "
-             "node described by 21 physical properties; elements exchange messages weighted by their fraction; "
-             "the network outputs a formation energy and its uncertainty, and five copies form an ensemble. It "
-             "uses exactly the same data, splits and bootstrap as Phase 1, and the random-forest numbers "
-             "reproduce exactly. A control version uses learned element labels instead of properties.")
+    # 4 ---- Phase 1 ---------------------------------------------------------------------
+    s = new_slide(prs, "Phase 1 · bulk thermodynamics (mid-semester)",
+                  "Phase 1: five borides are inert to aluminium", 4)
+    pic(s, "fig_window.png", 0.55, 1.6, w=6.2)
+    T(s, 0.7, 5.0, 6.1, 0.95, [[("One stability window per material, ", {"font": SEMI, "color": TXT}),
+                                ("from Materials Project energies. Example: tungsten is stable from 0.07 V to "
+                                 "1.03 V.", {})]], size=15, color=MUTED)
+    pic(s, "fig_funnel.png", 7.25, 1.55, w=5.6)
+    T(s, 0.7, 6.12, 4.0, 0.5, "Inert to Al, stable to 0.6–0.9 V:", size=16.5, font=SEMI, color=TXT,
+      anchor=MSO_ANCHOR.MIDDLE)
+    for i, name in enumerate(["TiB₂", "VB₂", "CrB₄", "TaB₂", "V₂B₃"]):
+        pill(s, 4.45 + i * 1.5, 6.12, 1.3, 0.5, name, size=17)
+    notes(s, "[1:35–2:25] Briefly, Phase 1. For each material I computed a stability window in the melt from "
+             "Materials Project energies. Below the window the material alloys with aluminium, above it the melt "
+             "chlorinates it; tungsten, for example, is stable from 0.07 to 1.03 volts. Starting from 830 entries, "
+             "250 are stable and metallic, 93 survive 0.5 volts, 25 survive 1 volt, and none survives 1 volt while "
+             "also being inert to aluminium. But five transition-metal borides are completely inert to aluminium "
+             "and stable to 0.6 to 0.9 volts. Those five are the candidates for the rest of the talk.")
 
-    # 5 ---- GNN accuracy -----------------------------------------------------
-    s = new_slide(prs, "PHASE 1b · RESULT 1", "It matches the random forest, but does not beat it", 5)
-    pic(s, "fig_gnn_accuracy.png", 0.55, 1.65, w=7.0)
-    rows = [("random split", r2("GNN (physical)", "random"), r2("RandomForest", "random"), "+0.002 ± 0.003"),
-            ("unseen system", r2("GNN (physical)", "grouped"), r2("RandomForest", "grouped"), "−0.041 ± 0.028"),
-            ("unseen element", r2("GNN (physical)", "element"), r2("RandomForest", "element"), "−0.014 ± 0.082")]
-    T(s, 8.0, 1.75, 4.6, 0.3, "GNN (physical) vs random forest, R², paired", size=12, color=MUTED)
-    for i, (name, g, rf, d) in enumerate(rows):
-        y = 2.2 + i * 1.0
-        ring(s, 8.35, y + 0.38, 0.72, g, AMBER, thick=0.16)
-        T(s, 8.85, y, 2.2, 0.35, name, size=14, font=SEMI)
-        T(s, 8.85, y + 0.38, 2.4, 0.35, f"{g:.3f}  vs  {rf:.3f}", size=13, color=MUTED)
-        T(s, 11.0, y + 0.18, 1.65, 0.4, d, size=12.5, color=SILVER, align=PP_ALIGN.RIGHT)
-    card(s, 8.0, 5.3, 4.63, 1.45)
-    T(s, 8.25, 5.42, 4.2, 1.25, [[("What matters is the element description", {"font": SEMI, "color": AMBER,
-                                                                             "size": 14})],
-                                [("With learned one-hot labels the network collapses on unseen elements, R² "
-                                  "−0.30 (physical: 0.62). A new element is predictable only through its "
-                                  "physical properties.", {"color": TXT})]], size=12.5, after=4)
-    notes(s, "[2:35–3:15] On accuracy the answer is no. On a random split the GNN ties the random forest. On "
-             "unseen systems it is slightly lower, 0.89 against 0.93, within about 1.5 standard errors. On "
-             "unseen elements it is the same, 0.62 against 0.63. The rings show each R-squared. The control is "
-             "the informative part: with learned element labels the network collapses to minus 0.30 on unseen "
-             "elements, so a model can only say something about a new element through its physical properties.")
-
-    # 6 ---- GNN uncertainty --------------------------------------------------
-    s = new_slide(prs, "PHASE 1b · RESULT 2", "Its uncertainty works for new elements, not for a new family", 6)
-    pic(s, "fig_gnn_uncertainty.png", 0.55, 1.65, w=7.4)
-    T(s, 0.7, 5.5, 7.9, 0.4, "Each point: |error| against predicted σ. Line: mean error per σ quintile. "
-      "Dashed: a perfectly calibrated Gaussian.", size=11, color=MUTED, italic=True)
-    T(s, 9.0, 1.75, 3.7, 0.4, "unseen elements", size=14, font=SEMI)
-    T(s, 9.0, 2.1, 3.7, 0.9, [[("ρ = 0.57", {"font": LIGHT, "size": 34, "color": AMBER})]])
-    T(s, 9.0, 2.9, 3.7, 0.7, "σ ranks its own errors; 93 % fall within 2σ (ideal 95 %)", size=12.5, color=MUTED)
-    T(s, 9.0, 3.85, 3.7, 0.4, "aluminides (new family)", size=14, font=SEMI)
-    T(s, 9.0, 4.2, 3.7, 0.9, [[("ρ = −0.12", {"font": LIGHT, "size": 34, "color": SILVER})]])
-    T(s, 9.0, 5.0, 3.7, 0.7, "± 0.16: no better than the Phase-1 proxies, and overconfident", size=12.5,
-      color=MUTED)
-    card(s, 0.7, 5.95, 11.93, 0.85)
-    T(s, 0.95, 5.95, 11.5, 0.85, [[("Verdict  ", {"font": SEMI, "color": AMBER}),
-                                   ("ML still does not rank substrates. Aluminide MAE is lower than the forest's "
-                                    "(0.120 vs 0.158 eV/atom, Δ −0.037 ± 0.020), but not significant.",
-                                    {})]], size=13.5, anchor=MSO_ANCHOR.MIDDLE)
-    notes(s, "[3:15–3:55] The uncertainty is more interesting. On unseen elements the ensemble's sigma ranks "
-             "its own errors, Spearman 0.57, and 93 percent of errors fall within two sigma. On the aluminides, "
-             "a family it never saw, it fails like the old proxies: rho minus 0.12, and overconfident. Its "
-             "error there is lower than the random forest's, but at 1.9 standard errors that is suggestive, not "
-             "significant. So ML still does not rank; the shortlist stays physics-based.")
-
-    # 7 ---- Phase 2 method ---------------------------------------------------
-    s = new_slide(prs, "PHASE 2 · SURFACE CHEMISTRY", "Does plated Al wet the substrate? Ask a single Al atom", 7)
-    pic(s, "fig_structure.png", 0.55, 1.75, w=5.6)
-    T(s, 0.7, 4.3, 5.3, 0.3, "illustration: Al adatoms on TiB₂ (grey Ti, orange B)", size=10.5, color=DIM,
-      italic=True)
-    steps = [("Cut every surface", "all facets with Miller index ≤ 1, every termination; relax"),
-             ("Keep the most stable", "lowest surface energy γ, chemical-potential aware for compounds"),
-             ("Place one Al atom", "every on-top, bridge and hollow site; relax; keep the lowest"),
-             ("Compare with Al on Al", "ΔE_Al = E_ads(substrate) − E_ads(Al on Al(111))")]
-    for i, (h, b) in enumerate(steps):
-        y = 1.8 + i * 0.78
-        shape(s, MSO_SHAPE.OVAL, 6.6, y, 0.42, 0.42, None, AMBER, 1.25)
-        T(s, 6.6, y, 0.42, 0.42, str(i + 1), size=13, color=AMBER, font=SEMI, align=PP_ALIGN.CENTER,
+    # 5 ---- the GNN ----------------------------------------------------------------------
+    s = new_slide(prs, "Phase 1b · deep learning", "A graph neural network that reads only the formula", 5)
+    T(s, 0.7, 1.5, 11.9, 0.5, "Goal: predict how stable a compound is from its formula alone, even for elements "
+      "it has never seen, and say how sure it is.", size=16, color=MUTED)
+    for x, el, col in [(0.85, "Ti", "8A94A3"), (2.95, "B", RUST)]:
+        shape(s, MSO_SHAPE.OVAL, x, 2.4, 1.35, 1.35, col)
+        T(s, x, 2.4, 1.35, 1.35, el, size=28, font=SEMI, color=TXT, align=PP_ALIGN.CENTER,
           anchor=MSO_ANCHOR.MIDDLE)
-        T(s, 7.25, y - 0.04, 5.4, 0.35, h, size=15, font=SEMI)
-        T(s, 7.25, y + 0.3, 5.4, 0.4, b, size=12, color=MUTED)
-    card(s, 0.7, 5.0, 5.75, 1.75)
-    T(s, 0.95, 5.12, 5.3, 1.55, [[("ΔE_Al < 0  →  aluminophilic", {"font": SEMI, "color": AMBER, "size": 14.5})],
-                                [("Al prefers the substrate to itself: wetting, layer growth", {"color": MUTED})],
-                                [("ΔE_Al > 0  →  aluminophobic", {"font": SEMI, "color": SILVER, "size": 14.5})],
-                                [("Al clusters on itself: islands, dendrites", {"color": MUTED})]], size=12.5,
-      after=3)
-    card(s, 6.6, 5.0, 6.03, 1.75)
-    T(s, 6.85, 5.12, 5.6, 1.55, [[("Engine: two ML potentials, not DFT", {"font": SEMI, "size": 14.5})],
-                                [("MACE-MP-0 and MACE-MPA-0, equivariant GNNs trained on ~1.5 M DFT "
-                                  "calculations. 515 relaxations, 2.6 h on the laptop GPU.", {"color": MUTED})],
-                                [("Protocol committed to git before any result; a label needs both models to "
-                                  "agree beyond ±0.1 eV.", {"color": MUTED})]], size=12.5, after=4)
-    notes(s, "[3:55–4:45] The third requirement is a surface property, so I added a surface calculation. For "
-             "each substrate I cut every simple surface, keep the most stable, put a single aluminium atom on "
-             "every site and compare its binding with aluminium on its own surface. Negative means "
-             "aluminophilic: aluminium prefers the substrate and should spread as a layer. This is the analogue "
-             "of the lithiophilicity used for anode-free lithium. Without HPC for DFT, the energies come from two "
-             "pretrained machine-learned potentials, which are themselves graph networks, and I committed the "
-             "protocol before running it.")
+    shape(s, MSO_SHAPE.RECTANGLE, 2.2, 3.055, 0.75, 0.04, SILVER)
+    T(s, 0.6, 3.85, 1.85, 0.3, "1/3 of atoms", size=13, color=MUTED, align=PP_ALIGN.CENTER)
+    T(s, 2.7, 3.85, 1.85, 0.3, "2/3 of atoms", size=13, color=MUTED, align=PP_ALIGN.CENTER)
+    T(s, 0.7, 4.25, 4.0, 0.4, "TiB₂ as a graph: 21 properties per element", size=13.5, color=SILVER)
+    arrow(s, 4.55, 3.07, 5.15, 3.07)
+    for k in (2, 1, 0):
+        card(s, 5.3 + 0.12 * k, 2.42 + 0.12 * k, 2.3, 1.15, fill="232A34" if k else CARD)
+    T(s, 5.3, 2.5, 2.3, 1.0, [[("3 message-passing", {"font": SEMI, "color": TXT})], [("layers", {"font": SEMI,
+                                                                                          "color": TXT})],
+                              [("elements update each other", {"size": 12, "color": MUTED})]], size=15,
+      align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    arrow(s, 7.85, 3.07, 8.45, 3.07)
+    card(s, 8.6, 2.48, 1.75, 1.15)
+    T(s, 8.6, 2.48, 1.75, 1.15, "μ ± σ", size=28, font=SEMIL, color=AMBER, align=PP_ALIGN.CENTER,
+      anchor=MSO_ANCHOR.MIDDLE)
+    T(s, 8.35, 3.75, 2.25, 0.6, "stability ± uncertainty", size=12.5, color=MUTED, align=PP_ALIGN.CENTER)
+    arrow(s, 10.5, 3.07, 11.0, 3.07)
+    for k in range(4, -1, -1):
+        card(s, 11.1 + 0.07 * k, 2.42 + 0.07 * k, 1.35, 1.15, fill="232A34" if k else CARD)
+    T(s, 11.1, 2.42, 1.35, 1.15, [[("× 5", {"font": SEMIL, "size": 26, "color": TXT})],
+                                  [("networks", {"size": 12, "color": MUTED})]], align=PP_ALIGN.CENTER,
+      anchor=MSO_ANCHOR.MIDDLE)
+    tiles = [("1,566", "compounds, same data as Phase 1"), ("21", "properties per element"),
+             ("5", "networks per ensemble"), ("1,050", "networks trained"), ("1 h", "on the laptop GPU")]
+    for i, (big, lab) in enumerate(tiles):
+        stat(s, 0.7 + i * 2.45, 5.05, 2.25, big, lab, color=AMBER if big == "1,050" else TXT, size=34,
+             lsize=13.5)
+    notes(s, "[2:25–3:05] After mid-semester I tried deep learning. This graph neural network reads only the "
+             "chemical formula, so in principle it could screen compounds that have no DFT data. Each element is a "
+             "node described by 21 physical properties; three message-passing layers let the elements update each "
+             "other; the output is a stability and its uncertainty. Five copies form an ensemble. It used exactly "
+             "the same 1,566 compounds and tests as Phase 1, and I trained all 1,050 networks in about an hour on "
+             "my laptop GPU.")
 
-    # 8 ---- Phase 2 validation -----------------------------------------------
-    s = new_slide(prs, "PHASE 2 · CAN THE ML POTENTIALS BE TRUSTED?", "Validated against DFT before use", 8)
-    pic(s, "fig_surface_validation.png", 0.6, 1.7, h=4.7)
-    checks = [("0.94", "Spearman ρ against DFT surface energies of 17 metals, both models (required ≥ 0.8). "
-               "Slightly low for Cr, Mo, Fe: the known softening of these potentials."),
-              ("0.83", "agreement of the two models on the order of the 12 substrates. Magnitudes differ by up "
-               "to 1 eV, so only the order and the labels are used."),
-              ("✓", "pre-set expectations met: Cu and Ni (Al alloy formers) aluminophilic, graphite "
-               "aluminophobic. TiN: models disagree, no call."),
-              ("±0.06", "eV/atom: their formation energies of TiB₂, VB₂, TaB₂, V₂B₃ against Materials Project.")]
-    for i, (big, txt) in enumerate(checks):
-        y = 1.8 + i * 1.22
-        T(s, 5.9, y - 0.12, 1.9, 0.8, big, size=36, font=LIGHT, color=AMBER if i < 2 else TXT)
-        T(s, 7.9, y, 4.75, 1.1, txt, size=12.5, color=MUTED)
-    notes(s, "[4:45–5:25] Before trusting the potentials I validated them, with the checks fixed in advance. "
-             "Against DFT surface energies of 17 metals the rank correlation is 0.94 for both; the misses are "
-             "under-estimates, a known softening. The two potentials agree on the ordering of the substrates, "
-             "0.83, though magnitudes differ, so I use the order and the labels, not the exact numbers. Copper "
-             "and nickel come out aluminophilic and graphite aluminophobic, as expected; TiN is left undecided.")
+    # 6 ---- GNN accuracy ---------------------------------------------------------------------
+    s = new_slide(prs, "Phase 1b · result", "The GNN matches the random forest but does not beat it", 6)
+    pic(s, "fig_gnn_accuracy.png", 0.55, 1.55, w=7.2)
+    stat(s, 8.3, 1.65, 4.4, "0.89 vs 0.93", "unseen chemical systems: GNN vs random forest")
+    stat(s, 8.3, 3.05, 4.4, "0.62 vs 0.63", "unseen elements: a tie")
+    stat(s, 8.3, 4.45, 4.4, "−0.30", "the GNN without physical element data, on unseen elements", color=SILVER)
+    T(s, 0.7, 6.15, 11.9, 0.5, [[("Within 1.5 standard errors: a tie. ", {"font": SEMI, "color": TXT}),
+                                 ("Physical element data is what makes a new element predictable.", {})]],
+      size=16, color=MUTED)
+    notes(s, "[3:05–3:45] Accuracy. On a random split everything scores 0.97. On unseen chemical systems the GNN "
+             "gets 0.89 against the random forest's 0.93, and on unseen elements 0.62 against 0.63. Both "
+             "differences are within one and a half standard errors, so it is a tie, not a win. The control is the "
+             "interesting part: when the network learns its own element labels instead of using physical "
+             "properties, it collapses to minus 0.30 on unseen elements.")
 
-    # 9 ---- Phase 2 result ---------------------------------------------------
-    s = new_slide(prs, "PHASE 2 · RESULT", "All five inert borides hold on to Al; graphite does not", 9)
-    pic(s, "fig_surface.png", 0.55, 1.65, w=8.1)
-    T(s, 0.7, 5.75, 8.0, 0.4, "Al binding on each substrate's most stable surface, relative to Al on Al(111). "
-      "Grey band: ±0.1 eV, no call. Borides in silver.", size=11, color=MUTED, italic=True)
-    T(s, 9.1, 1.75, 3.6, 0.35, "bulk-inert borides", size=14, font=SEMI)
-    T(s, 9.1, 2.1, 3.6, 0.8, "−0.8 to −2.1 eV", size=30, font=LIGHT, color=AMBER)
-    T(s, 9.1, 2.85, 3.55, 0.8, "aluminophilic in both models, with no bulk alloying", size=12.5, color=MUTED)
-    T(s, 9.1, 3.75, 3.6, 0.35, "graphite", size=14, font=SEMI)
-    T(s, 9.1, 4.1, 3.6, 0.8, "+1.1 to +1.3 eV", size=30, font=LIGHT, color=SILVER)
-    T(s, 9.1, 4.85, 3.55, 0.8, "the only aluminophobic surface, though the best on corrosion", size=12.5,
-      color=MUTED)
-    card(s, 9.1, 5.75, 3.53, 1.0)
-    T(s, 9.3, 5.83, 3.2, 0.85, "Consistent with industry: TiB₂ is the Al-wettable cathode of Al "
-      "smelting (checked after the result).", size=11.5, color=TXT, anchor=MSO_ANCHOR.MIDDLE)
-    notes(s, "[5:25–6:10] The result. All five borides that were inert to aluminium in the bulk are strongly "
-             "aluminophilic in both potentials, by 0.8 to 2.1 electron-volts. The metals bind aluminium too, but "
-             "they also alloy with it. Graphite, the best material for corrosion, is the only surface aluminium "
-             "does not wet. And TiB2 is in fact the standard aluminium-wettable cathode material in aluminium "
-             "smelting; I noticed that after the result, so I present it as consistency, not proof.")
+    # 7 ---- GNN uncertainty --------------------------------------------------------------------
+    s = new_slide(prs, "Phase 1b · result", "Its uncertainty works for new elements, not for a new family", 7)
+    pic(s, "fig_gnn_uncertainty.png", 0.55, 1.6, w=7.6)
+    T(s, 8.65, 1.7, 4.0, 0.35, "new elements", size=15, font=SEMI, color=TXT)
+    stat(s, 8.65, 2.05, 4.0, "ρ = 0.57", "error grows with σ; 93 % within 2σ", color=AMBER, size=40)
+    T(s, 8.65, 3.75, 4.0, 0.35, "aluminides (a family it never saw)", size=15, font=SEMI, color=TXT)
+    stat(s, 8.65, 4.1, 4.0, "ρ = −0.12", "no better than the old proxies", color=SILVER, size=40)
+    T(s, 0.7, 6.15, 11.9, 0.5, [[("So ML still does not rank materials: ", {"font": SEMI, "color": TXT}),
+                                 ("the shortlist stays physics-based.", {})]], size=16, color=MUTED)
+    notes(s, "[3:45–4:20] Uncertainty. For unseen elements the ensemble's sigma tracks its own error, rank "
+             "correlation 0.57, and 93 percent of errors fall within two sigma. For the aluminides, a whole family "
+             "it never saw, the correlation is minus 0.12, no better than the old proxies. So machine learning is "
+             "still not used to rank materials; the shortlist stays based on physics.")
 
-    # 10 ---- synthesis table -------------------------------------------------
-    s = new_slide(prs, "SYNTHESIS", "Only the borides pass all three requirements", 10)
-    subs = [("TiB2", "mp-1145"), ("VB2", "mp-1491"), ("CrB4", "mp-1078278"), ("TaB2", "mp-1108"),
-            ("V2B3", "mp-9208"), ("C (graphite)", "mp-48"), ("W", "mp-91"), ("Ni", "mp-23"), ("Cu", "mp-30"),
-            ("Mo", "mp-129"), ("TiN", "mp-492")]
-    cols = [("", 2.3), ("01  survive the melt\nφox (V)", 2.6), ("02  no alloying\nr₀ (eV/atom)", 2.6),
-            ("03  Al wets it\nΔE_Al (eV)", 2.6), ("all three", 1.6)]
-    x = 0.7
-    for name, w in cols:
-        T(s, x + 0.1, 1.7, w - 0.2, 0.6, name, size=12, color=MUTED, font=SEMI)
-        x += w
-    rh = 0.37
-    for i, (sb, mp) in enumerate(subs):
-        y = 2.3 + i * rh
-        if i == 5:
-            shape(s, MSO_SHAPE.RECTANGLE, 0.7, y - 0.03, 11.9, 0.012, LINE)
-        phi, r0 = float(cand.loc[mp, "phi_ox"]), float(cand.loc[mp, "r0"])
-        d = piv.loc[sb]
-        ok = [bool(phi >= 0.5), bool(abs(r0) < 1e-3), bool(lab[sb] == "aluminophilic")]
-        und = lab[sb] == "indeterminate"
-        vals = [f"{phi:.2f}", "inert" if ok[1] else f"{r0:+.2f}",
-                f"{d['MACE-MP-0']:+.1f} / {d['MACE-MPA-0']:+.1f}"]
-        x = 0.7
-        name = "graphite" if sb == "C (graphite)" else sb
-        T(s, x + 0.1, y, cols[0][1], rh, [runs_of(name, font=SEMI if i < 5 else BODY,
-                                                   color=AMBER if i < 5 else TXT)], size=14,
-          anchor=MSO_ANCHOR.MIDDLE)
-        x += cols[0][1]
-        for j, (v, w) in enumerate(zip(vals, [c[1] for c in cols[1:4]])):
-            mark = "●" if ok[j] else ("◌" if (j == 2 and und) else "○")
-            col = AMBER if ok[j] else (MUTED if (j == 2 and und) else DIM)
-            T(s, x + 0.1, y, w - 0.2, rh, [[(mark + "  ", {"color": col, "size": 12}),
-                                            (v, {"color": TXT if ok[j] else MUTED})]], size=13.5,
-              anchor=MSO_ANCHOR.MIDDLE)
-            x += w
-        allok = all(ok)
-        T(s, x + 0.1, y, 1.5, rh, "yes" if allok else "no", size=14, font=SEMI if allok else BODY,
+    # 8 ---- Phase 2 method -----------------------------------------------------------------------
+    s = new_slide(prs, "Phase 2 · surface chemistry", "Phase 2: how strongly Al sticks to each surface", 8)
+    pic(s, "fig_adatom.png", 0.55, 1.55, w=6.6)
+    card(s, 0.7, 4.85, 6.45, 1.85)
+    T(s, 0.95, 4.98, 6.0, 0.5, [[("ΔE(Al)", {"font": SEMI, "color": AMBER}),
+                                 ("  =  E(Al on substrate)  −  E(Al on aluminium)", {"color": TXT})]], size=17)
+    T(s, 0.95, 5.6, 6.0, 1.0, [[("below 0:  ", {"font": SEMI, "color": AMBER}),
+                                ("Al prefers the substrate and plates as a layer", {})],
+                               [("above 0:  ", {"font": SEMI, "color": SILVER}),
+                                ("Al prefers itself and forms islands", {})]], size=15.5, color=BODY, after=5)
+    grid = [("12", "substrates: 5 borides + 7 references"), ("515", "structures relaxed"),
+            ("2", "ML potentials (MACE)"), ("2.6 h", "on the laptop GPU")]
+    for i, (big, lab) in enumerate(grid):
+        stat(s, 7.75 + (i % 2) * 2.6, 1.65 + (i // 2) * 1.55, 2.4, big, lab, color=AMBER if i == 0 else TXT,
+             size=36, lsize=14)
+    card(s, 7.75, 4.85, 4.88, 1.85)
+    T(s, 7.98, 4.98, 4.45, 1.65, [[("Not DFT: a pre-screen", {"font": SEMI, "color": TXT, "size": 15.5})],
+                                  [("MACE potentials are graph networks trained on ~1.5 million DFT calculations. "
+                                    "The protocol was committed to git before any result.", {})]],
+      size=14, color=MUTED, after=5)
+    notes(s, "[4:20–5:05] Phase 2 is the third job: does aluminium wet the substrate? For each material I found "
+             "its most stable surface, placed a single aluminium atom on every site, and compared how strongly it "
+             "binds there with how strongly it binds to aluminium itself. Below zero, aluminium prefers the "
+             "substrate and should plate as a layer; above zero it prefers itself and forms islands. I had no "
+             "access to DFT on a supercomputer, so I used two pretrained machine-learned potentials, which are "
+             "themselves graph networks: 515 relaxations in 2.6 hours on the laptop GPU, with the protocol fixed "
+             "in git before any result.")
+
+    # 9 ---- Phase 2 validation -------------------------------------------------------------------
+    s = new_slide(prs, "Phase 2 · validation", "The ML potentials agree with DFT", 9)
+    pic(s, "fig_surface_validation.png", 0.7, 1.6, w=4.8)
+    rows = [("0.94", "rank correlation with DFT surface energies of 17 metals (needed: at least 0.8)", AMBER),
+            ("0.83", "agreement of the two potentials on the order of the 12 substrates", TXT),
+            ("3 / 3", "checks set in advance passed: Cu and Ni hold Al, graphite does not", TXT)]
+    for i, (big, lab, col) in enumerate(rows):
+        y = 1.8 + i * 1.5
+        T(s, 6.2, y, 2.2, 0.9, big, size=46, font=SEMIL, color=col, anchor=MSO_ANCHOR.MIDDLE)
+        T(s, 8.5, y, 4.15, 0.9, lab, size=15.5, color=MUTED, anchor=MSO_ANCHOR.MIDDLE)
+    notes(s, "[5:05–5:35] Before trusting the potentials I checked them, with the checks fixed in advance. Against "
+             "DFT surface energies of 17 metals the rank correlation is 0.94, well above the 0.8 I required. The "
+             "two potentials agree on the order of the substrates, 0.83. And the expected cases come out right: "
+             "copper and nickel hold aluminium, graphite does not.")
+
+    # 10 ---- Phase 2 result ------------------------------------------------------------------------
+    s = new_slide(prs, "Phase 2 · result", "Al sticks to all five borides, but not to graphite", 10)
+    pic(s, "fig_surface.png", 0.55, 1.55, w=7.4)
+    T(s, 8.45, 1.65, 4.2, 0.35, "five borides", size=15, font=SEMI, color=AMBER)
+    stat(s, 8.45, 2.0, 4.2, "−0.8 to −2.1 eV", "Al sticks, with both potentials", color=AMBER, size=32)
+    T(s, 8.45, 3.45, 4.2, 0.35, "graphite", size=15, font=SEMI, color=TXT)
+    stat(s, 8.45, 3.8, 4.2, "+1.1 to +1.3 eV", "Al forms islands", color=SILVER, size=32)
+    card(s, 8.45, 5.2, 4.18, 1.2)
+    T(s, 8.65, 5.3, 3.8, 1.0, [[("TiB₂ is already the Al-wettable cathode material used in aluminium smelting.",
+                                 {"color": TXT})], [("(checked after the result)", {"size": 12, "color": MUTED})]],
+      size=14, anchor=MSO_ANCHOR.MIDDLE, after=2)
+    notes(s, "[5:35–6:15] The result. Aluminium sticks to all five borides with both potentials, by 0.8 to 2.1 "
+             "electron-volts more than to itself. The metals bind aluminium too, but they also alloy with it. "
+             "Graphite, the best material against corrosion, is the only surface aluminium does not stick to, so it "
+             "would grow islands. And TiB2 is in fact the standard aluminium-wettable cathode in aluminium smelting; "
+             "I noticed that after the result, so it is a consistency check, not proof.")
+
+    # 11 ---- synthesis -------------------------------------------------------------------------------
+    s = new_slide(prs, "Synthesis", "Only the borides do all three jobs", 11)
+    cols = [(3.45, "1  survives the melt", "φox ≥ 0.5 V"), (5.95, "2  does not alloy", "r₀ = 0 (eV/atom)"),
+            (8.45, "3  Al sticks", "ΔE(Al) < 0, both potentials (eV)"), (10.95, "all three", "")]
+    for x, head, sub in cols:
+        T(s, x, 1.58, 2.4, 0.35, head, size=15, font=SEMI, color=TXT)
+        T(s, x, 1.93, 2.4, 0.3, sub, size=12, color=MUTED)
+    data = [("TiB₂", "0.90", "0", "−1.6 / −1.0", (True, True, True)),
+            ("VB₂", "0.90", "0", "−0.9 / −1.2", (True, True, True)),
+            ("CrB₄", "0.81", "0", "−2.1 / −1.3", (True, True, True)),
+            ("TaB₂", "0.75", "0", "−0.8 / −0.8", (True, True, True)),
+            ("V₂B₃", "0.59", "0", "−1.2 / −1.5", (True, True, True)),
+            ("graphite", "2.06", "−0.56", "+1.3 / +1.1", (True, False, False)),
+            ("W, Mo, Ni, Cu", "0.65–1.07", "−0.5 to −1.7", "−0.5 to −2.7", (True, False, True)),
+            ("TiN", "0.83", "−0.60", "−1.0 / +0.1", (True, False, None))]
+    for r, (name, v1, v2, v3, st) in enumerate(data):
+        y = 2.42 + r * 0.52
+        if r == 5:
+            shape(s, MSO_SHAPE.RECTANGLE, 0.7, y - 0.06, 11.93, 0.012, LINE)
+        boride = r < 5
+        T(s, 0.7, y, 2.6, 0.4, name, size=17 if boride else 15.5, font=SEMI if boride else REG,
+          color=AMBER if boride else BODY, anchor=MSO_ANCHOR.MIDDLE)
+        for (x, _, _), val, ok in zip(cols[:3], (v1, v2, v3), st):
+            icon(s, x, y + 0.02, ok)
+            T(s, x + 0.5, y, 1.9, 0.4, val, size=14.5, color=TXT if ok else MUTED, anchor=MSO_ANCHOR.MIDDLE)
+        allok = all(v is True for v in st)
+        icon(s, cols[3][0], y + 0.02, allok)
+        T(s, cols[3][0] + 0.5, y, 1.2, 0.4, "yes" if allok else "no", size=15.5, font=SEMI if allok else REG,
           color=AMBER if allok else DIM, anchor=MSO_ANCHOR.MIDDLE)
-    T(s, 0.7, 6.55, 11.9, 0.3, "●  passes (φox ≥ 0.5 V; |r₀| < 1 meV/atom; aluminophilic in both models)   "
-      "○  fails   ◌  models disagree.   ΔE_Al: MACE-MP-0 / MACE-MPA-0", size=10.5, color=MUTED)
-    notes(s, "[6:10–6:45] This puts the three jobs side by side. The metals survive the melt and wet "
-             "aluminium, but alloy with it. Graphite survives best but alloys at 0 V and is not wetted. TiN "
-             "alloys and is undecided on wetting. Only the five transition-metal borides pass all three, which "
-             "makes them the main testable prediction of this project.")
+    notes(s, "[6:15–6:50] Putting the three jobs together. Every candidate here survives the melt to at least half a "
+             "volt. The metals and TiN fail the second job because they alloy with aluminium. Graphite fails both the "
+             "second and the third. TiN is undecided on wetting because the two potentials disagree. Only the five "
+             "borides pass all three, which makes them the main testable prediction of the project.")
 
-    # 11 ---- cell level -------------------------------------------------------
-    s = new_slide(prs, "CELL-LEVEL VIEW", "Why the collector decides the cycle life", 11)
-    pic(s, "fig_retention.png", 0.55, 1.65, w=6.7)
-    T(s, 0.7, 5.95, 6.4, 0.6, "Anode-free: no Al reservoir, so capacity after N cycles is CEᴺ (exact).",
-      size=11.5, color=MUTED, italic=True)
-    stats = [("1.24 µm", "of Al per mAh cm⁻² (Faraday). A 20 µm foil holds 16 mAh cm⁻², mostly never "
-              "cycled: the case for going anode-free."),
-             ("99.9 %", "Coulombic efficiency needed for 80 % capacity after ~220 cycles. At 99 % it is 22 "
-              "cycles."),
-             ("2–4 %", "of a 1 mAh cm⁻² charge lost to alloying just 10 nm of a Ni, Cu or W collector, "
-              "which the inert borides avoid.")]
-    for i, (big, txt) in enumerate(stats):
-        y = 1.75 + i * 1.6
-        T(s, 7.75, y - 0.1, 4.9, 0.8, big, size=40, font=LIGHT, color=AMBER if i == 1 else TXT)
-        T(s, 7.75, y + 0.68, 4.85, 0.85, txt, size=12.5, color=MUTED)
-    notes(s, "[6:45–7:30] Why this matters at cell level. By Faraday's law, one milliamp-hour per square "
-             "centimetre is only 1.24 micrometres of aluminium, so a normal foil is mostly dead weight. Without "
-             "that reservoir, capacity falls as the Coulombic efficiency to the power N. Ninety-nine percent "
-             "sounds good but loses 20 percent in 22 cycles; you need 99.9. Every substrate failure is a loss "
-             "term: alloying just 10 nanometres of nickel, copper or tungsten costs 2 to 4 percent of a charge, "
-             "poor wetting leaves dead aluminium, and corrosion destroys the collector.")
+    # 12 ---- cell level ---------------------------------------------------------------------------------
+    s = new_slide(prs, "Cell level", "Why the current collector decides cycle life", 12)
+    pic(s, "fig_retention.png", 0.55, 1.6, w=6.4)
+    T(s, 0.7, 5.95, 6.3, 0.5, [[("No spare aluminium: ", {"font": SEMI, "color": TXT}),
+                                ("capacity after N cycles = CEᴺ", {})]], size=16, color=MUTED)
+    stat(s, 7.6, 1.65, 5.0, "99.9 %", "Coulombic efficiency needed for 223 cycles (99 % gives only 22)",
+         color=AMBER, size=44)
+    stat(s, 7.6, 3.4, 5.0, "2–4 %", "of a 1 mAh cm⁻² charge lost by alloying just 10 nm of a Ni, Cu or W "
+                                    "collector", size=44)
+    T(s, 7.6, 5.3, 5.0, 0.9, [[("The borides are predicted to avoid both losses: ", {"font": SEMI,
+                                                                                    "color": TXT}),
+                               ("no alloy, and a dense Al layer.", {})]], size=16, color=MUTED)
+    notes(s, "[6:50–7:30] Why this matters in a real cell. Without spare aluminium, capacity after N cycles is the "
+             "Coulombic efficiency to the power N. Ninety-nine percent sounds good, but the cell is at 80 percent "
+             "after 22 cycles; you need 99.9 percent to reach about 220. Every collector failure is a loss term: "
+             "alloying just 10 nanometres of nickel, copper or tungsten costs 2 to 4 percent of a charge, and "
+             "islands leave dead aluminium behind. The borides are predicted to avoid both.")
 
-    # 12 ---- takeaways --------------------------------------------------------
-    s = new_slide(prs, "CONCLUSIONS", None, 12)
-    T(s, 0.7, 0.72, 11.9, 1.6, [[("Transition-metal borides are the only predicted ", {}),
-                                 ("anode-free Al collectors", {"color": AMBER}),
-                                 (" that survive the melt, resist alloying and are wetted by Al.", {})]],
-      size=30, font=LIGHT, line=1.05)
-    items = [("Phase 1", "Pre-registered bulk screen of 830 MP entries: no metal works; five borides are "
-              "inert to Al."),
-             ("Phase 1b", "A composition GNN matches but does not beat the random forest; physical element "
-              "descriptors are essential; uncertainty fails on a new family."),
-             ("Phase 2", "Two DFT-validated ML potentials find all five borides aluminophilic and graphite "
-              "aluminophobic.")]
-    for i, (h, b) in enumerate(items):
-        y = 2.85 + i * 0.95
-        T(s, 0.7, y, 1.5, 0.4, h, size=13, font=SEMI, color=AMBER)
-        T(s, 2.2, y, 5.6, 0.85, b, size=13.5, color=TXT)
-    card(s, 8.3, 2.8, 4.33, 2.85)
-    T(s, 8.55, 2.95, 3.9, 2.6, [[("Next", {"font": SEMI, "color": AMBER, "size": 15})],
-                               [("DFT check of Al binding on TiB₂ and VB₂", {})],
-                               [("A passivation descriptor for TiN and Cr₂N", {})],
-                               [("Electrolyte-aware surfaces (AlCl₄⁻, potential)", {})],
-                               [("Plating/stripping CE: sputtered TiB₂ vs TiN, W", {})]], size=13,
-      color=TXT, after=7)
-    T(s, 0.7, 6.0, 7, 0.3, "Computational predictions and an ML-potential pre-screen, not a discovery.",
-      size=11, color=MUTED, italic=True)
-    T(s, 0.7, 6.32, 7, 0.3, "github.com/uday338/adib-substrate-screening", size=11, color=MUTED)
-    T(s, 8.3, 5.95, 4.33, 0.6, "Thank you", size=30, font=LIGHT, align=PP_ALIGN.RIGHT)
-    notes(s, "[7:30–8:10] To conclude: transition-metal borides are the only candidates predicted to do all "
-             "three jobs. The bulk screen found them inert to aluminium; deep learning did not beat the random "
-             "forest, so ML does not rank; and the validated surface pre-screen shows aluminium wets them. The "
-             "next steps are a DFT check and, ideally, a plating experiment on TiB2. Thank you.")
+    # 13 ---- conclusions ----------------------------------------------------------------------------------
+    s = new_slide(prs, "Conclusions", "Five borides are predicted to do all three jobs", 13)
+    for i, name in enumerate(["TiB₂", "VB₂", "CrB₄", "TaB₂", "V₂B₃"]):
+        pill(s, 0.7 + i * 1.72, 1.6, 1.5, 0.62, name, size=20, filled=True)
+    tiles = [("830", "materials screened", AMBER), ("0", "metals pass all three jobs", TXT),
+             ("1,050", "neural networks trained", TXT), ("515", "surface structures relaxed", TXT),
+             ("0.94", "agreement with DFT", TXT), ("99.9 %", "Coulombic efficiency needed", TXT)]
+    for i, (big, lab, col) in enumerate(tiles):
+        stat(s, 0.7 + (i % 3) * 2.6, 2.75 + (i // 3) * 1.6, 2.4, big, lab, color=col, size=38, lsize=14)
+    card(s, 8.65, 2.75, 3.98, 2.95)
+    T(s, 8.9, 2.9, 3.55, 2.7, [[("Next", {"font": SEMI, "color": AMBER, "size": 17})],
+                               [("DFT check of Al on TiB₂ and VB₂", {})],
+                               [("A passivation descriptor for TiN", {})],
+                               [("Plating test on sputtered TiB₂ against TiN and W", {})]],
+      size=15, color=BODY, after=9)
+    T(s, 0.7, 6.05, 7.6, 0.4, "Computational predictions and an ML pre-screen: to be confirmed by experiment.",
+      size=13.5, color=MUTED)
+    T(s, 0.7, 6.45, 7.6, 0.35, "github.com/uday338/adib-substrate-screening", size=12.5, color=DIM)
+    T(s, 8.65, 5.95, 3.98, 0.7, "Thank you", size=32, font=SEMIL, color=TXT, align=PP_ALIGN.RIGHT)
+    notes(s, "[7:30–8:10] To conclude: five transition-metal borides, TiB2, VB2, CrB4, TaB2 and V2B3, are "
+             "predicted to do all three jobs. I screened 830 materials; no metal passes all three; deep learning "
+             "with 1,050 networks tied the random forest, so ML does not rank; and the surface pre-screen, checked "
+             "against DFT at 0.94, shows aluminium wets the borides. The next steps are a DFT check and, ideally, a "
+             "plating experiment on TiB2. Thank you.")
 
-    out = ROOT / "docs" / "BTP_EndSem_Uday_2023CH11201_v2.pptx"
+    out = ROOT / "docs" / "BTP_EndSem_Uday_2023CH11201_v3.pptx"
     prs.save(out)
     print("written", out)
 
