@@ -1,0 +1,365 @@
+% =====================================================================
+%  CLD 411 BTP End Semester Report -- Uday Pratap Singh (2023CH11201)
+%
+%  For the department's Overleaf template (the project that provides \logo,
+%  \participants, \studentinfo, \buildmargins and \buildcover). Upload into it:
+%      main.tex          -> replaces the template's main.tex
+%      references.bib    -> bibliography
+%      images/*.png      -> figures
+%  Keep the template's logos/ folder and style files untouched.
+%  Same layout as the submitted mid-semester report: abstract and
+%  acknowledgements on page 1, then the body, then references.
+%
+%  Every number comes from the result files of the project repository:
+%  https://github.com/uday338/adib-substrate-screening
+% =====================================================================
+\documentclass{report}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{csquotes}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[version=4]{mhchem}
+\usepackage{enumitem}
+\usepackage{adjustbox}
+
+\graphicspath{{images/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\phiox}{\varphi_{\mathrm{ox}}}
+\newcommand{\phired}{\varphi_{\mathrm{red}}}
+\newcommand{\phichl}{\varphi_{\mathrm{chlor}}}
+\newcommand{\Ehull}{E_{\mathrm{hull}}}
+\newcommand{\dEAl}{\Delta E_{\mathrm{Al}}}
+\newcommand{\supervisor}{Prof.\ Anil Verma}
+
+\title{CLD 411 BTP End Semester Report}
+\bibliographystyle{unsrtnat}
+
+\begin{document}
+
+\logo{logos/IITD_Logo_Big.jpg}
+\topic{ML-Guided Anode Exploration for Rechargeable Aluminum-Ion Battery}
+\ttitle{CLD 411 BTP End Semester Report}
+\subject{Indian Institute of Technology Delhi}
+\participants{
+    \studentinfo{Uday Pratap Singh}{2023CH11201}{Chemical Engg.}{ch1231201@gmail.com}
+
+    {Under supervision of \supervisor}
+
+}
+\buildmargins
+\buildcover
+
+% ------------------------------------------------------------------ page 1
+\begin{abstract}
+\noindent Lithium-ion batteries dominate energy storage but face resource, cost and safety limits that make them a poor fit for low-cost stationary storage. Aluminium is an abundant, low-cost alternative, and in an anode-free aluminium dual-ion battery (ADIB) it is electroplated from a chloroaluminate melt onto a bare current collector. Aluminium stays the plated species; what the design replaces is the inactive aluminium foil, and the substrate that takes its place is what this work screens. The substrate must do three things: survive the melt, not alloy with the plated Al, and let Al wet it. \textbf{Phase~1} (mid-semester) screened 830 Materials Project (MP) entries in 67 chemical systems with grand-potential stability windows and pre-registered thresholds: no stable metallic composition is both anodically stable to 1\,V and inert to Al, but five transition-metal borides (\ce{TiB2}, \ce{VB2}, \ce{CrB4}, \ce{TaB2}, \ce{V2B3}) are inert to Al with anodic limits of 0.6--0.9\,V. \textbf{Phase~1b} tested deep learning: a Roost-style composition graph neural network with a five-member deep ensemble, trained on the same folds and paired bootstrap, matches but does not beat the random forest (unseen systems $R^2 = 0.890$ vs $0.931$; unseen elements $0.620$ vs $0.634$). Physical element descriptors are essential, and the ensemble uncertainty works on unseen elements but not on an unseen family. \textbf{Phase~2} addressed the third requirement with a surface pre-screen using two universal machine-learned interatomic potentials, validated against DFT surface energies (Spearman $\rho = 0.94$). All five bulk-inert borides bind an Al adatom 0.8--2.1\,eV more strongly than Al(111) does, while graphite is aluminophobic, so the borides are the only compositions predicted to meet all three requirements. A cell-level mass balance shows why this matters: without an Al reservoir, capacity decays as $\mathrm{CE}^N$, and alloying just 10\,nm of a Ni, Cu or W collector consumes 2--4\% of a 1\,mAh\,cm$^{-2}$ charge. These are computational predictions and an ML-potential pre-screen, not a discovery.
+
+\vspace{0.6em}
+\noindent\textbf{Acknowledgements.} I am grateful to my supervisor, \supervisor, for letting me take up this problem and for the direction he gave it; his questions kept the project pointed at a real electrochemical problem rather than a convenient computational one, and his interest in graph neural networks shaped the second half of the work. I also thank the Materials Project team and the developers of pymatgen, matminer, scikit-learn, XGBoost, PyTorch, ASE and MACE, whose open tools made this study possible on a laptop within a semester.
+\end{abstract}
+\pagebreak
+
+% ================================================================== body
+\section{Introduction}
+
+\subsection{From lithium-ion to the aluminium dual-ion battery}
+Lithium-ion batteries dominate rechargeable storage and are now being applied to grid storage, but their limits are well documented: supply bottlenecks in critical metals such as lithium and cobalt, the risk of thermal runaway, and a cost that remains the main barrier to large-scale stationary storage. Aluminium is a strong alternative because of its natural abundance, its high charge storage capacity (2980\,mAh\,g$^{-1}$, from three electrons per atom) and its low redox potential. The aluminium--graphite dual-ion battery has a graphite positive electrode, an aluminium negative electrode and a chloroaluminate ionic-liquid electrolyte~\citep{Kravchyk2020}. Both electrodes draw their active ions from the electrolyte. On charge:
+\begin{align}
+\text{negative electrode:}\quad & \ce{4 Al2Cl7- + 3 e- -> Al + 7 AlCl4-} \label{eq:neg}\\
+\text{positive electrode:}\quad & \ce{C_n + AlCl4- -> C_n[AlCl4] + e-} \label{eq:pos}
+\end{align}
+The electrolyte is \ce{AlCl3} mixed with 1-ethyl-3-methylimidazolium chloride ([EMIm]Cl). Only a Lewis-acidic melt, with \ce{AlCl3} in excess, contains \ce{Al2Cl7-}, the species reduced to Al~\citep{Kravchyk2020b}. The melt contains no free \ce{Al^{3+}}, so aluminium is the only metal it can deposit: the plated species is fixed, and the design freedom lies elsewhere.
+
+\subsection{The anode-free substrate problem}
+In an anode-free cell there is no aluminium foil at the negative electrode: Al is plated during the first charge onto a bare current collector (the substrate) and stripped from it on discharge. Two reasons motivate removing the foil. The capacity is set by the \ce{Al2Cl7-} content of the anolyte, not by the anode~\citep{Kravchyk2020}, so a thick foil adds mass without adding capacity; and the foil is not inert, since ``Al surface corrodes in chloroaluminate melts'' and ``the corrosion enhances significantly upon increasing their acidity''~\citep{Kravchyk2020b}. The substrate that replaces the foil faces three problems at once:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{Attack by the melt.} After all Al is stripped, the bare collector sits positive of Al, where many metals are chlorinated~\citep{Wang2018}.
+\item \textbf{Alloying with the deposited Al}, which consumes Al irreversibly; Al underpotential deposition on V, for example, gives \ce{Al3V} and \ce{AlV3}~\citep{Cvetkovic2021}.
+\item \textbf{Nucleation and wetting}: whether Al grows as a dense layer or as islands and dendrites, which depends on Al--substrate bonding.
+\end{enumerate}
+The first two are bulk thermodynamics (Phase~1); the third is a surface property (Phase~2).
+
+\subsection{Motivation, research question and objectives}
+Substrates are usually chosen by testing a handful of candidates in the laboratory, which is slow and explores only materials someone already suspected. The Materials Project~\citep{Jain2013} holds density-functional-theory (DFT) energies for tens of thousands of compounds, enough to compute the bulk requirements for every plausible material at once. The motivation is as much methodological as chemical: every threshold has a stated source, the framework is tested against existing measurements, and it reports its own failures.
+
+\noindent\textbf{Research question.} \emph{Which conductive materials can serve as substrates for stable and reversible Al deposition in chloroaluminate ADIBs, and what computable descriptors separate them?} Experimental substrate data (about a dozen materials) are far too sparse for supervised machine learning, so the project is framed as physics-informed screening. The objectives were: (i) a reproducible pipeline on real MP data with every threshold fixed before any result; (ii) validation against verified literature, reporting disagreement rather than tuning it away; (iii) a shortlist from DFT thermodynamics alone (mid-semester); (iv) a test of whether a graph neural network with deep-ensemble uncertainty can extend the screen to materials without DFT data (Phase~1b); and (v) a surface pre-screen of Al nucleation and wetting on the shortlisted borides (Phase~2). Three kinds of knowledge are kept separate throughout: (A) computed, (B) verified literature and (C) inferred (ML predictions and screening conclusions).
+
+\section{Literature Review}
+Table~\ref{tab:lit} summarises the literature used as ground truth; each row was verified against the open-access full text or the published abstract, and the evidence text and verification level of all 24 rows are in the project's literature table.
+
+\begin{table}[H]
+\centering
+\caption{Verified literature on current collectors in chloroaluminate electrolytes.}
+\label{tab:lit}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.1cm} p{1.5cm} Y@{}}
+\toprule
+Source & Side & Verified observation \\
+\midrule
+Wang \emph{et al.} 2018~\citep{Wang2018} & positive & Oxidation onsets 0.62 (Cr), 0.92 (stainless steel), 1.0 (Al), 1.1\,V (Ti) vs Al; Au etched at 2\,V; TiN and \ce{Cr2N} stable until electrolyte oxidation at 2.5--3\,V \\
+Cvetkovi\'c \emph{et al.} 2021~\citep{Cvetkovic2021} & negative & Al underpotential deposition on V forms \ce{Al3V} and \ce{AlV3} \\
+Kravchyk \& Kovalenko 2020~\citep{Kravchyk2020b} & negative & Al surface corrodes in acidic chloroaluminate melts; most metallic collectors are incompatible \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Research gap.} Current-collector studies in the ADIB literature concern almost exclusively the positive electrode (about 2--2.5\,V vs Al); no systematic screen of negative-side, anode-free substrates was found. Several ``stable'' labels (W, Mo, glassy carbon, TiN) come from positive-electrode tests and describe a different requirement from reversible Al plating near 0\,V.
+
+\noindent\textbf{Machine learning for materials.} Classical composition models summarise a formula by statistics of elemental properties (Magpie~\citep{Ward2016}). Roost~\citep{Goodall2020} instead treats a composition as a graph of its elements weighted by stoichiometry and learns the representation by message passing. A deep ensemble of independently trained networks gives predictive uncertainty~\citep{Lakshminarayanan2017}, and the $\beta$-NLL loss~\citep{Seitzer2022} keeps the variance head from slowing the fit. Universal machine-learned interatomic potentials such as MACE~\citep{Batatia2022,Batatia2023}, equivariant graph networks trained on millions of DFT calculations, now give DFT-like energies and forces at a small fraction of the cost, but are known to under-estimate surface energies somewhat~\citep{Deng2024}. Whether these methods help on this problem is what Phases~1b and~2 test.
+
+\section{Methodology}
+
+\subsection{Framework}
+The work has three phases, each answering a question the previous one left open. Phase~1 computes the two bulk requirements from MP energies and ranks substrates on them; Phase~1b asks whether deep learning can extend that screen to compositions without DFT data; Phase~2 computes the surface requirement. In every phase the thresholds, hyperparameters, folds and decision rules were fixed before any result was seen, and the Phase~2 protocol was committed to the project repository before the first calculation.
+
+\subsection{Key concepts}
+\textbf{Formation energy and the convex hull.} For every compound, MP gives a DFT formation energy, the energy released when it forms from its elements. The lower convex envelope of formation energy against composition is the convex hull: phases on it are stable, and a phase above it can lower its energy by decomposing into the hull phases beneath it; its height $\Ehull$ is that energy gain per atom.
+
+\noindent\textbf{The melt as an open system.} A substrate in a battery touches an electrolyte that can supply or remove Al and Cl, so stability is decided not by the energy $E$ but by the grand potential $\Omega = E - \mu_{\mathrm{Al}}N_{\mathrm{Al}} - \mu_{\mathrm{Cl}}N_{\mathrm{Cl}}$, where the chemical potentials measure how readily the melt gives up each element. A phase is stable in the melt only if no exchange of Al or Cl lowers $\Omega$. Raising the electrode potential makes $\mu_{\mathrm{Al}}$ fall and, because Al and Cl are tied together through \ce{AlCl3}, $\mu_{\mathrm{Cl}}$ rise: at high potential the melt chlorinates the substrate, at low potential it supplies Al that the substrate may alloy with, and between the two lies a stability window.
+
+\noindent\textbf{Ranking without weights.} Candidate A dominates B if it is at least as good on every objective and strictly better on one. The first Pareto layer is the set no other candidate dominates; removing it and repeating gives the next layer. This ranks materials without arbitrary weights between, for example, corrosion resistance and inertness to Al.
+
+\noindent\textbf{Surfaces and wetting.} Plated Al spreads as a layer when Al atoms bind to the substrate more strongly than to each other, and grows as islands otherwise; the binding energy of a single Al atom (an adatom) on the substrate's most stable surface, compared with Al on Al, is a simple measure of that preference.
+
+\subsection{Phase 1: bulk stability screen}
+\textbf{Candidates and filters.} The screening space has 67 chemical systems (elemental metals and graphite, transition-metal nitrides, carbides, borides, silicides and aluminides), giving 830 MP entries (330 compositions). Filter F1 keeps entries whose energy above the convex hull $\Ehull$ is at most the 90th percentile of the metastability of observed crystals, 67\,meV/atom (195 for nitrides)~\citep{Sun2016}; filter F2 keeps entries that are metallic in PBE.
+
+\noindent\textbf{Stability window.} The melt is a reservoir of Al and Cl tied together through \ce{AlCl3}. At electrode potential $\varphi$ (V vs Al) the chemical potentials are
+\begin{equation}
+\mu_{\mathrm{Al}}(\varphi) = \mu^{\circ}_{\mathrm{Al}} - 3e\varphi, \qquad
+\mu_{\mathrm{Cl}}(\varphi) = \tfrac{1}{3}\left[g(\ce{AlCl3}) - \mu_{\mathrm{Al}}(\varphi)\right].
+\label{eq:mu}
+\end{equation}
+For every composition we build, on a 0.01\,V grid, the grand-potential phase diagram open to Al and Cl (pymatgen~\citep{Ong2013}), and the driving force for reaction with the reservoir,
+\begin{equation}
+r(\varphi) = \left[\Omega_{\mathrm{hull}}(\varphi) - \Omega_{\mathrm{closed}}(\varphi)\right]/N_{\mathrm{substrate}} \le 0 .
+\end{equation}
+Three descriptors follow: the \emph{anodic limit} $\phiox$ (first chlorination or Al extraction; a thermodynamic lower bound for corrosion), the \emph{alloying limit} $\phired$, and the \emph{reactivity with Al at the plating potential} $r_0 = r(0)$; a composition is \emph{inert to Al} when $|r_0| < 1$\,meV/atom. For tungsten, for example, the window runs from $\phired = 0.07$\,V (below it W takes up Al as \ce{Al5W}) to $\phiox = 1.03$\,V (above it W is chlorinated to \ce{WCl2}). Compositions passing F1 and F2 are ranked by non-dominated sorting (Pareto layers, no weights) on maximum $\phiox$, maximum $r_0$ and minimum $\Ehull$.
+
+\noindent\textbf{Classical ML benchmark.} To test whether a formula-only model could later screen compositions with no MP entry, the MP formation energy of 1,566 entries in 76 chemical systems was predicted from 132 Magpie features~\citep{Ward2016,Ward2018} with Ridge, random forest~\citep{Pedregosa2011} and XGBoost~\citep{Chen2016}, after a leakage audit ($\Ehull$ excluded). Three splits are used: random 5-fold; leave-one-chemical-system-out (76 folds); and leave-one-element-out (23 folds). Scores are pooled and system-balanced, with standard errors from 1,000 bootstrap resamples of whole chemical systems, shared across models so that differences have paired SEs. The 128 aluminide entries, a family absent from training, serve as an external test of the uncertainty estimates.
+
+\subsection{Phase 1b: composition graph neural network}
+Each composition is a fully connected graph whose nodes are its elements $i$ with atomic fractions $w_i$~\citep{Goodall2020}. In the \emph{physical} version each element carries 21 standardised properties (atomic number, Mendeleev number, mass, row, group, block, electronegativity, radii, melting point, ionisation energy, electron affinity, molar volume and valence-electron counts), so a held-out element still has a meaningful description; in the \emph{one-hot} version, an ablation, each element has a learned embedding, which is never trained for a held-out element. Three message-passing layers with three attention heads update each node, weighting neighbours by fraction:
+\begin{equation}
+a^{(k)}_{ij} = \frac{w_j \exp g^{(k)}(h_i, h_j)}{\sum_{l} w_l \exp g^{(k)}(h_i, h_l)}, \qquad
+h_i \leftarrow \mathrm{LN}\Big(h_i + \tfrac{1}{3}\textstyle\sum_{k}\sum_j a^{(k)}_{ij}\, m^{(k)}(h_i, h_j)\Big),
+\end{equation}
+followed by fraction-weighted attention pooling and an output network giving a mean $\mu$ and variance $\sigma^2$. Training uses 600 steps of squared error, then the $\beta$-NLL loss~\citep{Seitzer2022} with $\beta = 0.5$, $\lfloor\sigma^2\rfloor^{\beta}\,[\tfrac12\log\sigma^2 + (y-\mu)^2/2\sigma^2]$ (AdamW, 3,000 steps, batch 128); a heteroscedastic likelihood suits the data because polymorphs share one formula. Five independently initialised members form a deep ensemble~\citep{Lakshminarayanan2017} with predictive variance
+\begin{equation}
+\sigma^2_{\mathrm{pred}} = \tfrac{1}{5}\textstyle\sum_k \sigma_k^2 + \operatorname{Var}_k \mu_k \qquad \text{(aleatoric + epistemic)}.
+\end{equation}
+The folds, scores and bootstrap draws are \emph{identical} to Phase~1, so every difference against the random forest is paired; recomputed with the new code, the random forest reproduces its published scores exactly. Uncertainty is judged by the Spearman correlation between $\sigma$ and the absolute error and by the fraction of errors within $1\sigma$ and $2\sigma$.
+
+\subsection{Phase 2: surface pre-screen of Al affinity}
+Without access to DFT on an HPC system, the surface requirement is pre-screened with two independently trained universal MLIPs, MACE-MP-0 and MACE-MPA-0~\citep{Batatia2022,Batatia2023}. The substrates are the five bulk-inert borides and seven references (Al, W, Mo, Cu, Ni, TiN and graphite). For each, every facet with Miller index at most 1 and every termination is built as a symmetric slab (at least 10\,\AA\ thick, 15\,\AA\ vacuum) and relaxed. Surface energies of compounds $\mathrm{M}_x\mathrm{X}_y$ (X = B or N) depend on the chemical potential of X,
+\begin{equation}
+\gamma(\Delta\mu_{\mathrm{X}}) = \frac{E_{\mathrm{slab}} - \tfrac{N_{\mathrm{M}}}{x}E_{\mathrm{fu}} - \Gamma_{\mathrm{X}}\left(\mu^{\mathrm{ref}}_{\mathrm{X}} + \Delta\mu_{\mathrm{X}}\right)}{2A}, \qquad \Gamma_{\mathrm{X}} = N_{\mathrm{X}} - \tfrac{y}{x}N_{\mathrm{M}},
+\end{equation}
+and the surface with the lowest $\gamma$ at the middle of the allowed range of $\Delta\mu_{\mathrm{X}}$ is taken as the exposed one. On it, a single Al atom is placed at every distinct on-top, bridge and hollow site of an in-plane supercell ($\ge 8$\,\AA) and relaxed, with the bottom half of the slab fixed; $E_{\mathrm{ads}} = E(\text{slab+Al}) - E(\text{slab}) - \varepsilon_{\mathrm{Al}}^{\mathrm{bulk}}$, minimised over sites. The descriptor, the analogue of the ``lithiophilicity'' used for anode-free Li hosts, is
+\begin{equation}
+\dEAl = E_{\mathrm{ads}}(\text{substrate}) - E_{\mathrm{ads}}(\text{Al on Al(111)}),
+\end{equation}
+negative when an Al atom prefers the substrate to an aluminium surface (\emph{aluminophilic}: wetting, layer growth) and positive when it prefers to cluster on itself (\emph{aluminophobic}: islands). A label is assigned only if both potentials agree beyond $\pm0.1$\,eV. Fixed in advance, the validation required (V1) Spearman $\rho \ge 0.8$ between MLIP and MP DFT Wulff-weighted surface energies of the 17 elements for which MP has them~\citep{Tran2016}, (V2) Cu and Ni aluminophilic and graphite aluminophobic, and (V3) reported agreement between the two potentials.
+
+\section{Description of the Computational Setup}
+Phase~1 uses the Materials Project API (mp-api 0.46.5, cached so everything reruns offline), pymatgen 2026.5.4, matminer 0.10.1, scikit-learn 1.9.0 and XGBoost 3.4.1; \texttt{python run\_all.py --offline} regenerates every Phase-1 number in about 35\,s. Phase~1b (\texttt{adib\_gnn.py}) is written in PyTorch~\citep{Paszke2019} 2.11; all 1,050 networks (2 versions $\times$ 525 fold--member pairs) are trained at once with \texttt{torch.func.vmap} on the laptop's NVIDIA RTX~3050 (4\,GB) in about one hour. Phase~2 (\texttt{adib\_surface.py}) uses mace-torch 0.3.17 through ASE~\citep{Larsen2017}: 515 relaxations (254 slabs, 261 adsorption configurations) for two potentials in 2.6 hours on the same GPU. Seeds are fixed at 42, and all code, cached data, results and figures are at \texttt{https://github.com/uday338/adib-substrate-screening}.
+
+\section{Results and Discussion}
+
+\subsection{Phase 1: bulk screen (mid-semester)}
+Of 830 entries, 254 compositions pass F1 and 250 pass F1 and F2; 93 have $\phiox \ge 0.5$\,V and 25 have $\phiox \ge 1.0$\,V, but \textbf{none is both stable to 1\,V and inert to Al} at the plating potential. Almost every transition-metal substrate alloys with deposited Al (\ce{Al3Ni}, \ce{Al2Cu}, \ce{Al5W}, \ce{Al4C3}), and the few that cannot have anodic limits below 1\,V, which is why a Pareto ranking is used (Figure~\ref{fig:pareto}). Against verified measurements the anodic limit behaves as a thermodynamic lower bound: no material corrodes below its bound (Cr, Au, Pt agree; for V it predicts \ce{Al3V} at 0\,V), but kinetically protected collectors (TiN and \ce{Cr2N} survive 1.7--2.1\,V beyond it) are under-rated, and filter F1 wrongly rejects \ce{Cr2N}, which was reported rather than re-tuned. Two groups emerge: graphite, Au, Pt and some nitrides are stable to 1--2\,V but react with Al at 0\,V, while \textbf{five borides (\ce{TiB2}, \ce{VB2}, \ce{CrB4}, \ce{TaB2}, \ce{V2B3}) are inert to Al} with anodic limits of 0.6--0.9\,V. The two MP energy routes give $\phiox$ values differing by a median of 0.02\,V, and 88\% of candidates keep the same tier under both. The validation rule, fixed in advance, was that the framework agrees if the measured limit is at least $\phichl - 0.2$\,V (Table~\ref{tab:val}).
+
+\begin{table}[H]
+\centering
+\caption{Validation against measured limits (Wang \emph{et al.}~\citep{Wang2018} unless stated); $\phichl$: computed chlorination onset.}
+\label{tab:val}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Material & Measured & $\phichl$ (V) & Verdict\\
+\midrule
+Cr / Au / Pt & onset 0.62\,V / etched 2.0\,V / unstable $>2$\,V & 0.50 / 1.73 / 1.55 & agree\\
+V~\citep{Cvetkovic2021} & Al UPD forms \ce{Al3V}, \ce{AlV3} & $\phired = 0.17$ & agrees (\ce{Al3V} at 0\,V)\\
+Ti / Al & onset 1.1\,V / 1.0\,V & 0.10 / 0 & beyond bound (native oxide)\\
+TiN / \ce{Cr2N} & stable to $\ge 2.5$\,V & 0.83 / 0.36 & beyond bound (kinetics)\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\noindent The ranking places 22 compositions in the high-priority tier (Pareto layers 1--2). Four Al-rich aluminides reach layer~1 only as extreme points (they cannot take up more Al, but Al is extracted from them at 0.01\,V), so the reported shortlist is the 18 high-priority compositions with $\phiox \ge 0.5$\,V (Table~\ref{tab:short}), a reporting choice that did not alter any filter, threshold or ranking.
+
+\begin{table}[H]
+\centering
+\caption{The 18 high-priority candidates ($\phiox \ge 0.5$\,V; primary / alternative MP energy route). ``Inert'': $|r_0| < 1$\,meV/atom; otherwise the reaction energy with Al at 0\,V and its products. \ce{V3B100} is most likely a dilute-substitution supercell of boron, left in because the ranking was not altered after the results were seen.}
+\label{tab:short}
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcrl@{\hspace{1.5em}}lcrl@{}}
+\toprule
+Material & $\phiox$ (V) & $r_0$ & Products with Al & Material & $\phiox$ (V) & $r_0$ & Products with Al\\
+\midrule
+C (graphite) & 2.06 / 1.82 & $-0.56$ & \ce{Al4C3} & \ce{MoB2} & 0.97 / 0.81 & $-0.17$ & \ce{Al23B50} + \ce{Al5Mo}\\
+Au & 1.73 / 1.58 & $-1.49$ & \ce{Al2Au} & \ce{WB2} & 0.95 / 0.80 & $-0.13$ & \ce{Al23B50} + \ce{Al5W}\\
+Pt & 1.55 / 1.45 & $-3.00$ & \ce{Al21Pt8} & \ce{NbB2} & 0.93 / 0.82 & $-0.02$ & \ce{Al23B50} + \ce{NbAl3}\\
+\ce{W2N3} & 1.30 / 1.22 & $-1.91$ & \ce{Al5W} + AlN & \textbf{\ce{TiB2}} & 0.90 / 0.77 & 0 & \textbf{inert}\\
+\ce{Nb5N6} & 1.14 / 0.87 & $-1.55$ & AlN + \ce{NbAl3} & \textbf{\ce{VB2}} & 0.90 / 0.85 & 0 & \textbf{inert}\\
+Ag & 1.13 / 1.17 & $-0.10$ & \ce{AlAg3} & \ce{V3B100} & 0.87 / 0.71 & $-0.09$ & \ce{Al23B50} + \ce{VB2}\\
+VN & 1.13 / 1.26 & $-1.02$ & \ce{Al3V} + AlN & \textbf{\ce{CrB4}} & 0.81 / 0.76 & 0 & \textbf{inert}\\
+WC & 1.11 / 0.99 & $-0.69$ & \ce{Al4C3} + \ce{Al5W} & \textbf{\ce{TaB2}} & 0.75 / 0.75 & 0 & \textbf{inert}\\
+WB & 1.08 / 0.94 & $-0.26$ & \ce{Al23B50} + \ce{Al5W} & \textbf{\ce{V2B3}} & 0.59 / 0.85 & 0 & \textbf{inert}\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{09_pareto.png}
+\caption{Phase 1 Pareto ranking: anodic limit against reactivity with Al at 0\,V, coloured by tier. The bulk-inert borides sit at $r_0 = 0$ with $\phiox$ of 0.6--0.9\,V.}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{Phase 1b: can deep learning extend the screen?}
+Table~\ref{tab:ml} gives the accuracy of all formula-only models under the three splits.
+
+\begin{table}[H]
+\centering
+\caption{Formula-only formation-energy models on 1,566 MP entries; pooled $R^2 \pm$ group-bootstrap SE (balanced $R^2$ in brackets for the physical GNN).}
+\label{tab:ml}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & Random 5-fold & Unseen system & Unseen element\\
+\midrule
+Ridge & $0.940\pm0.017$ & $0.870\pm0.027$ & $0.747\pm0.035$\\
+Random forest & $0.966\pm0.010$ & $0.931\pm0.021$ & $0.634\pm0.095$\\
+XGBoost & $0.966\pm0.010$ & $0.922\pm0.014$ & $0.634\pm0.076$\\
+GNN, one-hot elements & $0.967\pm0.009$ & $0.847\pm0.021$ & $-0.300\pm0.215$\\
+GNN, physical elements & $0.968\pm0.009$ (0.944) & $0.890\pm0.025$ (0.886) & $0.620\pm0.051$ (0.686)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{No accuracy gain.} Paired against the random forest, the physical GNN differs by $+0.002 \pm 0.003$ (random), $-0.041 \pm 0.028$ (unseen system; 1.5\,SE, not significant) and $-0.014 \pm 0.082$ (unseen element). On 1,566 entries a random forest on Magpie statistics is as good as a learned representation, and the unseen-element problem is not solved.
+\item \textbf{Physical element descriptors are essential.} With learned one-hot embeddings the unseen-element $R^2$ collapses to $-0.30$; the physical version is better by $0.92 \pm 0.21$ (balanced $0.71 \pm 0.07$), while on unseen systems the two do not differ significantly ($+0.043 \pm 0.031$). A new element is predictable only through its physical properties.
+\item \textbf{Uncertainty} (Figure~\ref{fig:unc}). On unseen elements the ensemble $\sigma$ ranks its own errors ($\rho = 0.57$; 93\% of errors within $2\sigma$, against 95\% if calibrated). On unseen systems it is overconfident (68\% within $2\sigma$). On the aluminides it fails like the Phase-1 proxies: $\rho = -0.12 \pm 0.16$, against $-0.13$ to $0.18$ for distance, tree spread and model disagreement. Its aluminide error is lower than the forest's (MAE 0.120 vs 0.158\,eV/atom, $-0.037 \pm 0.020$, lower in 11 of 12 systems), but at 1.9\,SE this is suggestive, not significant.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{gnn_uncertainty.png}
+\caption{Physical GNN. Left: unseen-element predictions coloured by $\sigma$. Centre and right: $|$error$|$ against $\sigma$ with the mean error per $\sigma$ quintile, for unseen elements and the aluminides; dashed line: calibrated Gaussian, $E|\mathrm{err}| = 0.80\sigma$.}
+\label{fig:unc}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Ensemble uncertainty of the physical GNN: Spearman $\rho$ between $\sigma$ and $|$error$|$, fraction of errors within $1\sigma$ and $2\sigma$ (68\% and 95\% if calibrated), and mean epistemic share of $\sigma^2$. Aluminide SE from 1,000 resamples of the 12 aluminide systems.}
+\label{tab:unc}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Split & $\rho(\sigma, |\mathrm{err}|)$ & within $1\sigma$ & within $2\sigma$ & epistemic share\\
+\midrule
+Random 5-fold & 0.42 & 67\% & 89\% & 0.06\\
+Unseen system & 0.19 & 42\% & 68\% & 0.41\\
+Unseen element & 0.57 & 55\% & 93\% & 0.19\\
+Aluminides (external) & $-0.12 \pm 0.16$ & 56\% & 78\% & 0.57\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent ML therefore still does not rank substrates; the shortlist stays DFT-based.
+
+\subsection{Phase 2: surface affinity for Al}
+\textbf{Validation.} All pre-registered checks pass. (V1) The potentials reproduce the DFT surface energies of the 17 elements with Spearman $\rho = 0.94$ for both (MAE 0.24 and 0.17\,J/m$^2$); the largest errors are under-estimates for Cr, Mo and Fe, consistent with the known softening~\citep{Deng2024}. (V2) Cu and Ni are aluminophilic and graphite aluminophobic. (V3) The two potentials agree on the ordering of the 12 substrates ($\rho = 0.83$), though magnitudes differ by up to 1\,eV, so only the ordering and the labels are used. Their formation energies of \ce{TiB2}, \ce{VB2}, \ce{TaB2} and \ce{V2B3} agree with MP within 0.07\,eV/atom. All 254 slab relaxations converged; 7 of 261 adsorption relaxations reached the step limit, none at a lowest-energy site.
+
+\begin{table}[H]
+\centering
+\caption{Al adatom affinity of each substrate's most stable surface (MLIP pre-screen; inferred, C). $\dEAl < 0$: Al binds more strongly to the substrate than to Al(111).}
+\label{tab:surf}
+\small
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+ & \multicolumn{2}{c}{$\dEAl$ (eV)} & $\gamma$ (J/m$^2$) & \\
+\cmidrule(lr){2-3}
+Substrate & MACE-MP-0 & MACE-MPA-0 & MP-0 / MPA-0 & Label\\
+\midrule
+\ce{CrB4} & $-2.09$ & $-1.28$ & 2.94 / 2.33 & aluminophilic\\
+\ce{TiB2} & $-1.63$ & $-1.05$ & 2.40 / 3.17 & aluminophilic\\
+\ce{V2B3} & $-1.24$ & $-1.52$ & 2.42 / 3.14 & aluminophilic\\
+\ce{VB2} & $-0.89$ & $-1.18$ & 2.24 / 2.59 & aluminophilic\\
+\ce{TaB2} & $-0.78$ & $-0.77$ & 1.61 / 2.18 & aluminophilic\\
+\midrule
+W / Ni / Mo / Cu & $-2.7$ to $-1.0$ & $-2.0$ to $-0.5$ & 1.2--3.3 & aluminophilic\\
+TiN & $-1.01$ & $+0.10$ & 1.41 / 1.25 & indeterminate\\
+Graphite & $+1.31$ & $+1.05$ & 0.05 / 0.09 & aluminophobic\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{surface_al_affinity.png}
+\caption{$\dEAl$ for both potentials; dotted lines mark the $\pm0.1$\,eV decision threshold and * the bulk-inert borides.}
+\label{fig:surf}
+\end{figure}
+
+\noindent\textbf{All five bulk-inert borides are aluminophilic} in both potentials ($\dEAl$ from $-0.8$ to $-2.1$\,eV), and their surface energies are 2.5--5 times that of Al(111), which satisfies the necessary condition for layer-by-layer growth (the interfacial energy is not computed). The metals also bind Al strongly, but for them that affinity goes together with bulk alloying. \textbf{Graphite, the most corrosion-resistant substrate, is the only aluminophobic one} ($+1.1$ to $+1.3$\,eV): Al on graphite would tend to form islands, the property the bulk descriptors could not see. TiN is left undecided. As a consistency check made after the result (not a pre-registered test), \ce{TiB2} is the standard aluminium-wettable cathode material for Hall--H\'eroult cells~\citep{Padamata2022}, and \ce{TiB2}-containing particles nucleate aluminium grains in Al--Ti--B grain refiners~\citep{Greer2000}; both concern molten Al rather than electrodeposition, so they support the descriptor's physics without testing this application directly.
+
+\subsection{Synthesis: the three requirements together}
+\begin{table}[H]
+\centering
+\caption{The three substrate requirements. \checkmark\ passes ($\phiox \ge 0.5$\,V; $|r_0| < 1$\,meV/atom; aluminophilic in both potentials); $\times$ fails; ? models disagree.}
+\label{tab:syn}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Substrate & $\phiox$ (V) & $r_0$ (eV/atom) & $\dEAl$ (eV) & Requirements 1 / 2 / 3 & All three\\
+\midrule
+\ce{TiB2}, \ce{VB2} & 0.90 & inert & $-0.9$ to $-1.6$ & \checkmark\ / \checkmark\ / \checkmark & \textbf{yes}\\
+\ce{CrB4}, \ce{TaB2}, \ce{V2B3} & 0.59--0.81 & inert & $-0.8$ to $-2.1$ & \checkmark\ / \checkmark\ / \checkmark & \textbf{yes}\\
+Graphite & 2.06 & $-0.56$ & $+1.1$ to $+1.3$ & \checkmark\ / $\times$ / $\times$ & no\\
+W, Ni, Cu, Mo & 0.65--1.07 & $-0.5$ to $-1.7$ & $-0.5$ to $-2.7$ & \checkmark\ / $\times$ / \checkmark & no\\
+TiN & 0.83 & $-0.60$ & $-1.0$ / $+0.1$ & \checkmark\ / $\times$ / ? & no\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\noindent Only the transition-metal borides pass all three requirements (Table~\ref{tab:syn}), which makes them the main testable prediction of this project. No chloroaluminate experiment on them was found.
+
+\subsection{Cell-level implications}
+The requirements translate into cell performance through an Al mass balance. By Faraday's law, 1\,mAh corresponds to $M_{\mathrm{Al}}/(3F) = 0.336$\,mg of Al, a dense layer only 1.24\,$\mu$m thick per mAh\,cm$^{-2}$, whereas a 20\,$\mu$m foil holds 16\,mAh\,cm$^{-2}$: most of a conventional Al anode never cycles, which is the case for going anode-free. The price is that there is no reservoir to make up losses, so the capacity after $N$ cycles is $Q_N = Q_0\,\mathrm{CE}^N$, with CE the plating/stripping Coulombic efficiency. At CE = 99\% a cell loses 20\% of its capacity in 22 cycles, at 99.5\% in 44, at 99.9\% in 223 and at 99.95\% in 446, so long life needs CE $\ge 99.9$\%. Each substrate property is a loss term in CE. \emph{Alloying} is an irreversible sink: converting only 10\,nm of the collector into the intermetallic predicted by the bulk screen consumes 0.037\,mAh\,cm$^{-2}$ for Ni (\ce{Al3Ni}), 0.023 for Cu (\ce{Al2Cu}) and 0.042 for W (\ce{Al5W}), i.e.\ 2--4\% of a 1\,mAh\,cm$^{-2}$ charge. \emph{Poor wetting} favours island and dendritic growth, which leaves electrically isolated Al after stripping. \emph{Corrosion} after full stripping dissolves the collector itself. The borides are predicted to avoid all three. Cost is not modelled, but \ce{TiB2} is already fabricated (sintered, plasma-sprayed or electrodeposited) for Al-wettable cathodes~\citep{Padamata2022}.
+
+\subsection{Limitations}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{Bulk thermodynamics.} $\phiox$ is a lower bound; passivation and kinetics are outside the model, so kinetically protected materials (TiN, \ce{Cr2N}) are under-rated, and F1 misplaces \ce{Cr2N}.
+\item \textbf{Surface physics only as a pre-screen.} The Al affinity comes from ML potentials, validated on elemental surface energies but not on adsorption on borides; surfaces are in vacuum at 0\,K with no electrolyte, no adsorbed \ce{AlCl4-} or [EMIm]$^+$ and no applied potential; a single adatom is a proxy for nucleation, not an overpotential, and the potentials disagree in magnitude by up to 1\,eV.
+\item \textbf{Idealised electrolyte and DFT error.} \ce{AlCl3} is at unit activity and chloride products are not complexed; the two MP energy routes differ by up to 0.42\,V in $\phiox$.
+\item \textbf{ML.} On an unseen family no uncertainty estimate tracks the error, and a single, untuned GNN configuration was tested by design.
+\item \textbf{Sparse literature.} Only four numeric onsets, all from one paper and mostly from positive-electrode tests.
+\end{enumerate}
+\noindent\textbf{Claims not made.} No substrate has been ``discovered''; ML does not predict battery performance; the adsorption energies are ML-potential values, not DFT; and the computed potentials are thermodynamic bounds, not predicted measured onsets.
+
+\section{Conclusions}
+This work set out to find substrates for aluminium deposition in anode-free aluminium dual-ion batteries. A reproducible, pre-registered screen of 830 Materials Project entries, based on grand-potential stability windows in the chloroaluminate melt, showed that no stable metallic material is both corrosion-resistant to 1\,V and inert to the deposited aluminium, and that five transition-metal borides are inert to Al with anodic limits of 0.6--0.9\,V. A composition graph neural network with a deep ensemble, tested on the same folds and paired bootstrap, matched but did not beat the random forest; physical element descriptors proved essential, and the ensemble uncertainty was informative on unseen elements but not on an unseen family, so ML is still not used to rank. A surface pre-screen with two DFT-validated universal ML potentials found all five borides aluminophilic and graphite aluminophobic, so the borides are the only candidates predicted to satisfy all three requirements, which a Faraday mass balance links directly to the Coulombic efficiency and cycle life of an anode-free cell. These are computational predictions and a pre-screen, not a discovery.
+
+\section{Future work}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item DFT (PBE) confirmation of Al adsorption on \ce{TiB2} and \ce{VB2}, with W and graphite as references, plus the Al/boride interfacial energy (subject to HPC access).
+\item A passivation descriptor, to explain why TiN and \ce{Cr2N} survive beyond their thermodynamic bound.
+\item Electrolyte-aware surface models (adsorbed \ce{AlCl4-}, applied potential) and calibrated ML uncertainty (conformal intervals) before screening hypothetical ternary borides.
+\item Experimentally, Al plating/stripping Coulombic efficiency on sputtered \ce{TiB2} or \ce{VB2} against TiN and W.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}
