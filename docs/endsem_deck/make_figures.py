@@ -247,15 +247,17 @@ def window():
 def funnel():
     fig, ax = canvas(5.6, 4.2)
     rows = [(830, "Materials Project entries"), (250, "stable and metallic"), (93, "stable to 0.5 V"),
-            (25, "stable to 1.0 V"), (0, "stable to 1.0 V and inert to Al")]
+            (11, "stable to 0.5 V and inert to Al"), (5, "top of the Pareto ranking")]
     for i, (n, lab) in enumerate(rows):
-        y = 6.85 - i * 1.4
-        last = n == 0
+        y = 6.95 - i * 1.3
+        last = n == 5
         ax.text(0.1, y, f"{n:,}", fontsize=30, color=AMBER if last else TXT, va="center", fontweight="light")
         ax.text(2.55, y + 0.28, lab, fontsize=14.5, color=TXT if last else MUTED, va="center",
                 fontweight="semibold" if last else "normal")
         ax.add_patch(Rectangle((2.55, y - 0.38), max(7.2 * n / 830, 0.08), 0.2,
                                facecolor=AMBER if last else SILVER, lw=0))
+    ax.text(0.1, 0.35, "25 are stable to 1.0 V, but none of them is inert to Al", fontsize=12.5,
+            color=MUTED, va="center", style="italic")
     save(fig, "fig_funnel.png")
 
 
@@ -309,6 +311,8 @@ def gnn_uncertainty():
         ax.scatter(s, err, s=7, color=DIM, alpha=0.5, lw=0)
         hi = np.quantile(np.r_[s, err], 0.995) * 1.08
         ax.plot([0, hi], [0, hi * math.sqrt(2 / math.pi)], color=MUTED, ls="--", lw=1)
+        ax.text(hi * 0.97, hi * math.sqrt(2 / math.pi) * 0.97 - hi * 0.06, "calibrated\n(0.8σ)",
+                color=MUTED, fontsize=11, ha="right", va="top")
         ax.plot(mids, errs, "o-", color=col, lw=2.6, ms=7)
         rho = spearmanr(s, err).statistic
         ax.set_title(f"{title}:  ρ = {rho:.2f}", fontsize=14, color=TXT)
