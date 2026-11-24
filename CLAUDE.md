@@ -60,7 +60,7 @@ definition. The supervisor likes GNNs as a direction.
 - End-sem report drafted: `docs/endsem_report_template/` (+ `docs/endsem_report_overleaf.zip` for the
   department Overleaf template; no LaTeX locally, compile on Overleaf). Includes Phase 1b, Phase 2 and a
   cell-level (ChemE) section.
-- End-sem deck: `docs/BTP_EndSem_Uday_2023CH11201_v3.pptx` (13 slides, ~8 min of speaker notes; v3 = current).
+- End-sem deck: `docs/BTP_EndSem_Uday_2023CH11201_v4.pptx` (13 slides, ~8 min of speaker notes; v4 = current, amber header band with IITD logo).
   Built by `docs/endsem_deck/make_figures.py` + `make_deck.py` (dark theme, charts from results/).
 - Work is on branch `phase1b-gnn` (not yet pushed / merged).
 - Windows Application Control on this laptop blocks some unsigned DLLs (matscipy, h5py, spglib 2.8);

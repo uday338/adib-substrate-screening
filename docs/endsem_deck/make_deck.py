@@ -112,10 +112,17 @@ def blank(prs):
     return s
 
 
+HEAD_FILL, HEAD_TXT, HEAD_SUB = AMBER, "101318", "5A3A0A"
+
+
 def new_slide(prs, label, title, page):
     s = blank(prs)
-    T(s, 0.7, 0.36, 9, 0.32, label, size=13, font=SEMI, color=AMBER)
-    T(s, 0.7, 0.66, 11.95, 0.75, title, size=30, font=SEMI, color=TXT)
+    shape(s, MSO_SHAPE.RECTANGLE, 0, 0, 13.333, 1.22, HEAD_FILL)
+    shape(s, MSO_SHAPE.OVAL, 0.45, 0.16, 0.9, 0.9, "FFFFFF")
+    logo = s.shapes.add_picture(str(HERE / "iitd_logo.png"), Inches(0.5), Inches(0.21), height=Inches(0.8))
+    logo.auto_shape_type = MSO_SHAPE.OVAL
+    T(s, 1.6, 0.17, 10.5, 0.3, label, size=12.5, font=SEMI, color=HEAD_SUB)
+    T(s, 1.6, 0.43, 11.3, 0.65, title, size=27, font=SEMI, color=HEAD_TXT, anchor=MSO_ANCHOR.MIDDLE)
     T(s, 0.7, 7.05, 7, 0.25, "Uday Pratap Singh  ·  CLD 411 end-semester review", size=10, color=DIM)
     T(s, 11.13, 7.05, 1.5, 0.25, f"{page} / {N}", size=10, color=DIM, align=PP_ALIGN.RIGHT)
     return s
@@ -434,7 +441,7 @@ def main():
              "against DFT at 0.94, shows aluminium wets the borides. The next steps are a DFT check and, ideally, a "
              "plating experiment on TiB2. Thank you.")
 
-    out = ROOT / "docs" / "BTP_EndSem_Uday_2023CH11201_v3.pptx"
+    out = ROOT / "docs" / "BTP_EndSem_Uday_2023CH11201_v4.pptx"
     prs.save(out)
     print("written", out)
 
